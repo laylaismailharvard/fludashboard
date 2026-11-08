@@ -1,0 +1,29 @@
+state,url,error_type,suggested_fix
+Alaska,https://health.alaska.gov/dph/Epi/iz/Pages/influenza/default.aspx,404 Not Found,https://health.alaska.gov/
+Connecticut,https://portal.ct.gov/DPH/Immunizations/Influenza,404 Not Found,https://portal.ct.gov/DPH
+Delaware,https://dhss.delaware.gov/dph/dpc/immunize.html,404 Not Found,https://dhss.delaware.gov/dph/
+Florida,https://www.floridahealth.gov/diseases-and-conditions/influenza/,404 Not Found,https://www.floridahealth.gov/
+Georgia,https://dph.georgia.gov/epidemiology/epidemiology-diseases/influenza,404 Not Found,https://dph.georgia.gov/
+Idaho,https://healthandwelfare.idaho.gov/services-programs/immunization/flu,404 Not Found,https://healthandwelfare.idaho.gov/
+Indiana,https://www.in.gov/health/immunization/influenza/,404 Not Found,https://www.in.gov/health/
+Iowa,https://hhs.iowa.gov/health-prevention/immunization/flu,404 Not Found,https://hhs.iowa.gov/
+Kentucky,https://chfs.ky.gov/agencies/dph/dehp/idb/Pages/influenza.aspx,404 Not Found,https://chfs.ky.gov/
+Maryland,https://health.maryland.gov/phpa/OIDEOR/IMMUN/Pages/flu.aspx,404 Not Found,https://health.maryland.gov/
+Michigan,https://www.michigan.gov/mdhhs/keep-mi-healthy/chronicdiseases/flu,404 Not Found,https://www.michigan.gov/mdhhs/
+Mississippi,"https://msdh.ms.gov/page/14,0,194.html",404 Not Found,https://msdh.ms.gov/
+Montana,https://dphhs.mt.gov/publichealth/cdepi/diseases/influenza,404 Not Found,https://dphhs.mt.gov/
+Nebraska,https://dhhs.ne.gov/Pages/Immunization-Influenza.aspx,404 Not Found,https://dhhs.ne.gov/
+Nevada,https://dpbh.nv.gov/Programs/OPHIE/Influenza/,404 Not Found,https://dpbh.nv.gov/
+New Mexico,https://nmhealth.org/about/erd/ideb/flu/,404 Not Found,https://www.nmhealth.org/
+North Carolina,https://www.dph.ncdhhs.gov/flu/,404 Not Found,https://www.dph.ncdhhs.gov/
+Ohio,https://odh.ohio.gov/know-our-programs/influenza/influenza,404 Not Found,https://odh.ohio.gov/
+Oklahoma,https://oklahoma.gov/health/prevention-and-preparedness/immunizations/influenza.html,404 Not Found,https://oklahoma.gov/health.html
+Oregon,https://www.oregon.gov/oha/ph/preventionwellness/vaccinesimmunization/pages/flu.aspx,404 Not Found,https://www.oregon.gov/oha/Pages/index.aspx
+Pennsylvania,https://www.pa.gov/agencies/health/diseases-conditions/communicable-diseases/respiratory-viruses/influenza.html,404 Not Found,https://www.health.pa.gov/
+South Carolina,https://dph.sc.gov/diseases-conditions/infectious-diseases/respiratory-viruses/influenza-flu,404 Not Found,https://dph.sc.gov/
+South Dakota,https://doh.sd.gov/diseases/infectious/flu/,404 Not Found,https://doh.sd.gov/
+Texas,https://www.dshs.texas.gov/immunize/flu.shtm,404 Not Found,https://www.dshs.texas.gov/
+West Virginia,https://dhhr.wv.gov/oeps/disease/flu/Pages/default.aspx,404 Not Found,https://dhhr.wv.gov/
+Wisconsin,https://www.dhs.wisconsin.gov/immunization/flu.htm,404 Not Found,https://www.dhs.wisconsin.gov/
+Wyoming,https://health.wyo.gov/publichealth/immunization/flu/,404 Not Found,https://health.wyo.gov/
+District of Columbia,https://dchealth.dc.gov/service/influenza-flu,404 Not Found,https://dchealth.dc.gov/
