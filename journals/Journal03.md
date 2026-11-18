@@ -17,3 +17,4 @@
 * My first baseline forecast had ranges so wide they weren't useful (0 to 263 admissions for one week in Massachusetts). After I fix it, how should I decide whether the ranges are right. I have two thoughts so I could do this by checking that 95% ranges contain the real value about 95% of the time, or is there a better test for a project this size?
 
 * With the time left in the semester, should I prioritize improving my forecasting model or making the dashboard clear for non-experts? I don't think I can do both well.
+

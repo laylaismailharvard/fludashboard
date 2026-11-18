@@ -52,7 +52,7 @@ def build_forecasts(rows):
         observed = [
             (day, value, row)
             for day, value, row in dated_values
-            if value is not None
+            if value is not None and value >= 0
         ]
         if not observed:
             continue
@@ -107,7 +107,9 @@ def build_forecasts(rows):
 def save_forecasts(forecasts, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as destination:
-        writer = csv.DictWriter(destination, fieldnames=FORECAST_COLUMNS)
+        writer = csv.DictWriter(
+            destination, fieldnames=FORECAST_COLUMNS, lineterminator="\n"
+        )
         writer.writeheader()
         for forecast in forecasts:
             writer.writerow(
@@ -127,17 +129,20 @@ def save_forecasts(forecasts, path):
             )
 
 
-def print_massachusetts_forecast(forecasts):
-    rows = [row for row in forecasts if row["location_name"] == "Massachusetts"]
+def print_forecast_summary(forecasts):
+    rows = sorted(
+        (row for row in forecasts if row["horizon_week"] == min(HORIZONS)),
+        key=lambda row: row["location_name"],
+    )
     if not rows:
-        print("No Massachusetts forecast available.")
+        print("No state or DC forecasts are available.")
         return
 
-    print("\nMassachusetts baseline forecast")
-    headers = ("Week", "Date", "Forecast", "50% range", "95% range")
+    print("\nNext-week baseline forecast by jurisdiction")
+    headers = ("State or DC", "Date", "Forecast", "50% range", "95% range")
     formatted = [
         (
-            f"+{row['horizon_week']}",
+            row["location_name"],
             row["forecast_date"],
             f"{row['forecast_value']:.0f}",
             f"{row['lower_50']:.1f} to {row['upper_50']:.1f}",
@@ -155,69 +160,31 @@ def print_massachusetts_forecast(forecasts):
         print(" | ".join(value.ljust(widths[index]) for index, value in enumerate(row)))
 
 
-def save_massachusetts_chart(histories, forecasts, path):
-    history = histories.get("Massachusetts", [])
-    state_forecasts = [
-        row for row in forecasts if row["location_name"] == "Massachusetts"
-    ]
-    if not history or not state_forecasts:
-        raise ValueError("Massachusetts history and forecast are required for the chart")
-
-    latest_observed_date = max(
-        day for day, value, _ in history if value is not None
-    )
-    first_chart_date = latest_observed_date - timedelta(weeks=11)
-    recent_history = [
-        item for item in history if first_chart_date <= item[0] <= latest_observed_date
-    ]
-    observed_dates = [day for day, _, _ in recent_history]
-    observed_values = [
-        value if value is not None else math.nan
-        for _, value, _ in recent_history
-    ]
-    origin = parse_date(state_forecasts[0]["forecast_origin"])
-    forecast_dates = [origin] + [
-        parse_date(row["forecast_date"]) for row in state_forecasts
-    ]
-    point = state_forecasts[0]["forecast_value"]
-    forecast_values = [point] * len(forecast_dates)
-    lower_50 = [point] + [row["lower_50"] for row in state_forecasts]
-    upper_50 = [point] + [row["upper_50"] for row in state_forecasts]
-    lower_95 = [point] + [row["lower_95"] for row in state_forecasts]
-    upper_95 = [point] + [row["upper_95"] for row in state_forecasts]
-
+def save_all_jurisdictions_chart(histories, path):
     fig, axis = plt.subplots(figsize=(10, 6))
-    axis.plot(observed_dates, observed_values, marker="o", label="Observed")
-    axis.plot(
-        forecast_dates,
-        forecast_values,
-        marker="o",
-        linestyle="--",
-        label="Baseline forecast",
-    )
-    axis.fill_between(
-        forecast_dates,
-        lower_95,
-        upper_95,
-        color="C1",
-        alpha=0.15,
-        label="95% range",
-    )
-    axis.fill_between(
-        forecast_dates,
-        lower_50,
-        upper_50,
-        color="C1",
-        alpha=0.3,
-        label="50% range",
-    )
-    axis.axvline(origin, color="gray", linestyle=":", linewidth=1)
-    axis.set_title("Massachusetts Weekly Flu Hospital Admissions")
+    for state, history in sorted(histories.items()):
+        observed = [
+            (day, value)
+            for day, value, _ in history
+            if value is not None and value >= 0
+        ]
+        if not observed:
+            continue
+        first_date = observed[-1][0] - timedelta(weeks=11)
+        recent = [(day, value) for day, value in observed if day >= first_date]
+        axis.plot(
+            [day for day, _ in recent],
+            [value for _, value in recent],
+            linewidth=0.8,
+            alpha=0.6,
+            label=state,
+        )
+    axis.set_title("Weekly Flu Hospital Admissions by State and DC")
     axis.set_xlabel("Week ending")
     axis.set_ylabel("Admissions")
     axis.set_ylim(bottom=0)
     axis.grid(True, alpha=0.3)
-    axis.legend()
+    axis.legend(fontsize="x-small", ncol=3)
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)
@@ -237,10 +204,10 @@ def main():
         save_forecasts(forecasts, forecast_path)
         print(f"Loaded snapshot: {snapshot_path}")
         print(f"Forecast rows: {len(forecasts)}")
-        print_massachusetts_forecast(forecasts)
-        save_massachusetts_chart(histories, forecasts, chart_path)
+        print_forecast_summary(forecasts)
+        save_all_jurisdictions_chart(histories, chart_path)
         print(f"Forecasts saved to: {forecast_path}")
-        print(f"Massachusetts chart saved to: {chart_path}")
+        print(f"All-jurisdiction chart saved to: {chart_path}")
     except (OSError, ValueError, KeyError) as error:
         print(f"Could not create baseline forecast: {error}")
         return 1

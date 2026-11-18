@@ -72,6 +72,9 @@ JURISDICTION_NAMES = {
     "DC": "District of Columbia",
     "PR": "Puerto Rico",
 }
+FORECAST_JURISDICTION_NAMES = set(STATE_NAMES.values()) | {
+    "District of Columbia"
+}
 JURISDICTION_CODES = {
     "AL": "01",
     "AK": "02",
@@ -181,34 +184,40 @@ def save_snapshot(rows, path):
 
 
 def summarize(rows):
+    jurisdiction_names = FORECAST_JURISDICTION_NAMES
     dates = [date.fromisoformat(row["date"][:10]) for row in rows]
     states = {
         row["location_name"]
         for row in rows
-        if row["location_name"] in STATE_NAMES.values()
+        if row["location_name"] in jurisdiction_names
     }
     has_dc = any(row["location_name"] == "District of Columbia" for row in rows)
     print(f"Date range: {min(dates)} to {max(dates)}")
-    print(f"Number of states: {len(states)}")
+    print(f"Number of states plus DC: {len(states)}")
     print(f"District of Columbia present: {'yes' if has_dc else 'no'}")
 
-    massachusetts = sorted(
-        (row for row in rows if row["location_name"] == "Massachusetts"),
-        key=lambda row: row["date"],
-        reverse=True,
-    )[:5]
-    print("Five most recent weeks for Massachusetts:")
-    if not massachusetts:
-        print("No Massachusetts data available.")
-    for row in massachusetts:
-        print(f"  {row['date']}: {row['value']}")
+    print("Most recent available week by jurisdiction:")
+    latest = {}
+    for row in rows:
+        name = row["location_name"]
+        if name not in jurisdiction_names:
+            continue
+        if name not in latest or row["date"] > latest[name]["date"]:
+            latest[name] = row
+    for name in sorted(latest):
+        row = latest[name]
+        print(f"  {name}: {row['date']} - {row['value'] or 'NA'}")
 
 
 def save_chart(rows, path):
     import matplotlib.pyplot as plt
 
-    fig, axis = plt.subplots(figsize=(10, 6))
-    for state in ("Massachusetts", "New York", "California"):
+    fig, axis = plt.subplots(figsize=(13, 8))
+    jurisdiction_names = FORECAST_JURISDICTION_NAMES
+    state_names = sorted(
+        {row["location_name"] for row in rows if row["location_name"] in jurisdiction_names}
+    )
+    for state in state_names:
         state_rows = sorted(
             (row for row in rows if row["location_name"] == state),
             key=lambda row: row["date"],
@@ -218,25 +227,31 @@ def save_chart(rows, path):
                 datetime.strptime(row["date"][:10], "%Y-%m-%d")
                 for row in state_rows
             ]
-            values = [
-                float(value)
-                if (value := row["value"].strip())
-                and value.lower() not in {"na", "n/a"}
-                else math.nan
-                for row in state_rows
-            ]
+            values = []
+            for row in state_rows:
+                try:
+                    value = float(row["value"])
+                except (TypeError, ValueError):
+                    values.append(math.nan)
+                    continue
+                values.append(value if math.isfinite(value) and value >= 0 else math.nan)
             axis.plot(dates, values, label=state)
 
     if not axis.lines:
         plt.close(fig)
-        raise ValueError("No data available for Massachusetts, New York, or California")
+        raise ValueError("No state or DC flu admission data is available for the chart")
 
     axis.set_title("Weekly Flu Hospital Admissions")
     axis.set_xlabel("Week ending")
     axis.set_ylabel("Admissions")
-    axis.legend()
+    axis.legend(
+        fontsize="x-small",
+        ncol=4,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.12),
+    )
     axis.grid(True, alpha=0.3)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.13, 1, 1))
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)
     plt.close(fig)

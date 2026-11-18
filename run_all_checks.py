@@ -27,6 +27,7 @@ FORECAST_VALUE_COLUMNS = (
     "lower_95",
     "upper_95",
 )
+ER_VISITS_PATTERN = "flu_er_visits_*.csv"
 
 
 def report(results, name, passed, explanation):
@@ -57,20 +58,32 @@ def get_latest_values(snapshot_rows):
     return latest
 
 
+def covers_all_forecasts(forecasts):
+    expected_names = check_flu_data.JURISDICTIONS
+    names = {row.get("location_name", "").strip() for row in forecasts}
+    return (
+        len(forecasts) == len(expected_names) * 4
+        and names == expected_names
+        and all(
+            sum(
+                row.get("location_name", "").strip() == name
+                and row.get("horizon_week", "").strip() == str(horizon)
+                for row in forecasts
+            )
+            == 1
+            for name in expected_names
+            for horizon in (1, 2, 3, 4)
+        )
+    )
+
+
 def validate_forecast(path, forecasts, snapshot_rows, results):
     location_names = {row.get("location_name", "").strip() for row in forecasts}
     expected_names = check_flu_data.JURISDICTIONS
-    expected_row_count = len(expected_names) * 4
     report(
         results,
-        "Forecast has 204 rows for 51 jurisdictions and 4 horizons",
-        len(forecasts) == expected_row_count
-        and location_names == expected_names
-        and all(
-            sum(row.get("location_name", "").strip() == name for row in forecasts)
-            == 4
-            for name in expected_names
-        ),
+        "Baseline forecast contains all 50 states plus DC",
+        covers_all_forecasts(forecasts),
         (
             f"{len(forecasts)} rows, {len(location_names)} unique locations "
             f"in {path.name}"
@@ -231,6 +244,21 @@ def main():
             str(error),
         )
 
+    try:
+        from zip_to_state import run_zip_tests
+
+        zip_test_status = run_zip_tests()
+        report(
+            results,
+            "ZIP-to-state examples pass",
+            zip_test_status == 0,
+            "all five required ZIP examples passed"
+            if zip_test_status == 0
+            else "one or more required ZIP examples failed",
+        )
+    except (ImportError, OSError, ValueError) as error:
+        report(results, "ZIP-to-state examples pass", False, str(error))
+
     snapshot_path = None
     snapshot_rows = []
     try:
@@ -266,7 +294,7 @@ def main():
     if not forecast_files:
         report(
             results,
-            "Forecast has 204 rows for 51 jurisdictions and 4 horizons",
+            "Baseline forecast contains all 50 states plus DC",
             False,
             f"No baseline_*.csv forecast found in {FORECASTS_DIR}",
         )
@@ -284,8 +312,8 @@ def main():
             if snapshot_path is None:
                 report(
                     results,
-                    "Forecast has 204 rows for 51 jurisdictions and 4 horizons",
-                    len(forecasts) == 204,
+                    "Baseline forecast contains all 50 states plus DC",
+                    covers_all_forecasts(forecasts),
                     f"{len(forecasts)} rows in {forecast_path.name}; snapshot unavailable",
                 )
                 for name in (
@@ -299,13 +327,100 @@ def main():
                 validate_forecast(forecast_path, forecasts, snapshot_rows, results)
         except (OSError, ValueError, KeyError, TypeError) as error:
             for name in (
-                "Forecast has 204 rows for 51 jurisdictions and 4 horizons",
+                "Baseline forecast contains all 50 states plus DC",
                 "Forecast point equals each location's latest observed value",
                 "No forecast or range value is negative",
                 "50% ranges are contained within 95% ranges",
                 "Range widths do not decrease from week 1 to week 4",
             ):
                 report(results, name, False, f"could not validate {forecast_path.name}: {error}")
+
+    improved_files = sorted(FORECASTS_DIR.glob("improved_*.csv"))
+    if not improved_files:
+        report(
+            results,
+            "Improved forecast contains all 50 states plus DC",
+            False,
+            f"No improved_*.csv forecast found in {FORECASTS_DIR}",
+        )
+    else:
+        improved_path = improved_files[-1]
+        try:
+            improved_rows = read_forecast(improved_path)
+            improved_complete = covers_all_forecasts(improved_rows)
+            report(
+                results,
+                "Improved forecast contains all 50 states plus DC",
+                improved_complete,
+                f"{len(improved_rows)} rows in {improved_path.name}",
+            )
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            report(
+                results,
+                "Improved forecast contains all 50 states plus DC",
+                False,
+                f"could not validate {improved_path.name}: {error}",
+            )
+
+    er_files = sorted(SNAPSHOTS_DIR.glob(ER_VISITS_PATTERN))
+    if not er_files:
+        report(
+            results,
+            "ER visit data covers every state plus DC",
+            False,
+            f"No {ER_VISITS_PATTERN} file found; run `python get_er_visits.py`",
+        )
+    else:
+        er_path = er_files[-1]
+        try:
+            with er_path.open("r", encoding="utf-8-sig", newline="") as source:
+                er_reader = csv.DictReader(source)
+                required = {"date", "location_name", "value", "location"}
+                if not er_reader.fieldnames or not required.issubset(er_reader.fieldnames):
+                    raise ValueError(f"{er_path.name} is missing required ER columns")
+                er_rows = list(er_reader)
+            er_dates = [row["date"] for row in er_rows if row.get("date")]
+            latest_er_date = max(er_dates) if er_dates else None
+            observed_er_states = set()
+            latest_er_states = set()
+            for row in er_rows:
+                value = check_flu_data.parse_admissions(row.get("value", ""))
+                if value is not None and value >= 0:
+                    state = row.get("location_name", "").strip()
+                    observed_er_states.add(state)
+                    if row.get("date") == latest_er_date:
+                        latest_er_states.add(state)
+            missing_er_states = sorted(
+                check_flu_data.JURISDICTIONS - observed_er_states
+            )
+            latest_missing_states = sorted(
+                check_flu_data.JURISDICTIONS - latest_er_states
+            )
+            report(
+                results,
+                "ER visit data covers every state plus DC",
+                not missing_er_states,
+                (
+                    f"{len(observed_er_states)} jurisdictions have non-missing "
+                    f"ER values in {er_path.name}; "
+                    + (
+                        f"latest week {latest_er_date} also covers all 51."
+                        if not latest_missing_states
+                        else f"latest week {latest_er_date} has missing values for "
+                        f"{', '.join(latest_missing_states)}; those remain missing, not zero."
+                    )
+                    if not missing_er_states
+                    else f"missing values for {', '.join(missing_er_states)} "
+                    f"on {latest_er_date or 'no date'}"
+                ),
+            )
+        except (OSError, csv.Error, ValueError, KeyError, TypeError) as error:
+            report(
+                results,
+                "ER visit data covers every state plus DC",
+                False,
+                str(error),
+            )
 
     try:
         with STATE_LINKS_PATH.open("r", encoding="utf-8-sig", newline="") as source:
@@ -352,25 +467,32 @@ def main():
 
     try:
         links = call_to_action_module.load_state_links(STATE_LINKS_PATH)
+        trends = ("rising", "steady", "falling")
         messages = {
-            trend: call_to_action_module.call_to_action("Massachusetts", trend)
-            for trend in ("rising", "steady", "falling")
+            state: {
+                trend: call_to_action_module.call_to_action(state, trend)
+                for trend in trends
+            }
+            for state in links
         }
-        ma_url = links["Massachusetts"]
         has_expected_links = all(
-            ma_url in message
+            links[state] in message
             and call_to_action_module.VACCINE_FINDER_URL in message
             and "211" in message
-            for message in messages.values()
+            for state, state_messages in messages.items()
+            for message in state_messages.values()
         )
-        different = len(set(messages.values())) == 3
+        different = all(
+            len(set(state_messages.values())) == len(trends)
+            for state_messages in messages.values()
+        )
         report(
             results,
-            "Massachusetts calls to action differ by trend and include all links",
+            "Calls to action cover every state and differ by trend",
             has_expected_links and different,
             (
-                "rising, steady, and falling messages are distinct and include "
-                "the Massachusetts page, VaccineFinder, and 211"
+                f"{len(messages)} jurisdictions have three distinct messages "
+                "including state links, VaccineFinder, and 211"
                 if has_expected_links and different
                 else f"distinct={different}, all required links present={has_expected_links}"
             ),
@@ -378,7 +500,7 @@ def main():
     except (OSError, KeyError, ValueError) as error:
         report(
             results,
-            "Massachusetts calls to action differ by trend and include all links",
+            "Calls to action cover every state and differ by trend",
             False,
             str(error),
         )

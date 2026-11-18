@@ -3,6 +3,7 @@ import math
 from datetime import date, timedelta
 from pathlib import Path
 
+from get_flu_data import JURISDICTION_CODES, JURISDICTION_NAMES
 
 SNAPSHOTS_DIR = Path(__file__).resolve().parent / "data" / "snapshots"
 REQUIRED_COLUMNS = {"date", "location", "location_name", "value", "weekly_rate"}
@@ -99,13 +100,6 @@ def print_table(headers, rows):
         print(" | ".join(str(value).ljust(widths[index]) for index, value in enumerate(row)))
 
 
-def recent_massachusetts_rows(rows):
-    massachusetts = [
-        row for row in rows if row.get("location_name", "").strip() == "Massachusetts"
-    ]
-    return sorted(massachusetts, key=lambda row: parse_date(row["date"]), reverse=True)
-
-
 def most_recent_by_state(rows):
     latest = {}
     for row in rows:
@@ -165,24 +159,40 @@ def run_checks(rows, today=None):
         if day > REPORTING_REQUIRED_DATE
     ]
 
-    massachusetts_dates = sorted(
-        parse_date(row["date"])
-        for row in rows
-        if row.get("location_name", "").strip() == "Massachusetts"
-    )
-    skipped_weeks = any(
-        later - earlier != timedelta(days=7)
-        for earlier, later in zip(massachusetts_dates, massachusetts_dates[1:])
-    )
-    has_massachusetts_weeks = len(massachusetts_dates) >= 2
-    continuous_ok = has_massachusetts_weeks and not skipped_weeks
+    dates_by_state = {}
+    invalid_code_rows = []
+    for row in rows:
+        name = row.get("location_name", "").strip()
+        if name not in JURISDICTIONS:
+            continue
+        dates_by_state.setdefault(name, set()).add(parse_date(row["date"]))
+        expected_code = JURISDICTION_CODES.get(
+            next(
+                (code for code, jurisdiction_name in JURISDICTION_NAMES.items()
+                 if jurisdiction_name == name),
+                "",
+            )
+        )
+        if row.get("location", "").strip() != expected_code:
+            invalid_code_rows.append((name, row.get("location", "")))
 
-    alabama_codes = {
-        row.get("location", "").strip()
-        for row in rows
-        if row.get("location_name", "").strip() == "Alabama"
-    }
-    leading_zero_ok = bool(alabama_codes) and alabama_codes == {"01"}
+    states_with_gaps = []
+    reporting_gap_states = {"Massachusetts", "Minnesota", "West Virginia"}
+    for name, state_dates in dates_by_state.items():
+        ordered_dates = sorted(state_dates)
+        for earlier, later in zip(ordered_dates, ordered_dates[1:]):
+            if later - earlier == timedelta(days=7):
+                continue
+            gap_overlaps_unrequired_period = (
+                name in reporting_gap_states
+                and earlier < date(2024, 10, 5)
+                and later > date(2024, 5, 18)
+            )
+            if not gap_overlaps_unrequired_period:
+                states_with_gaps.append(name)
+                break
+    continuous_ok = bool(dates_by_state) and not states_with_gaps
+    codes_ok = bool(rows) and not invalid_code_rows
 
     checks = [
         (
@@ -218,21 +228,24 @@ def run_checks(rows, today=None):
             ),
         ),
         (
-            "Massachusetts has no skipped weeks",
+            "Weekly dates are continuous outside the known reporting gap",
             continuous_ok,
             (
-                "every consecutive date is exactly 7 days apart"
+                "dates are weekly except during the 2024 reporting gap"
                 if continuous_ok
-                else "Massachusetts dates are missing or not exactly 7 days apart"
+                else "irregular weekly dates in: "
+                + ", ".join(sorted(set(states_with_gaps)))
             ),
         ),
         (
-            'Alabama location code is "01"',
-            leading_zero_ok,
+            "Jurisdiction codes are preserved as text",
+            codes_ok,
             (
-                'Alabama location code is "01"'
-                if leading_zero_ok
-                else f"found code(s): {', '.join(sorted(alabama_codes)) or 'none'}"
+                "all location codes match their two-character jurisdiction codes"
+                if codes_ok
+                else "; ".join(
+                    f"{name}: {code!r}" for name, code in invalid_code_rows[:10]
+                )
             ),
         ),
     ]
@@ -250,17 +263,18 @@ def main():
     print(f"Rows: {len(rows)}")
 
     try:
-        massachusetts = recent_massachusetts_rows(rows)[:10]
-        print("\nMassachusetts: 10 most recent weeks")
+        recent_rows = sorted(rows, key=lambda row: parse_date(row["date"]))[-10:]
+        print("\n10 most recent snapshot rows")
         print_table(
-            ("Date", "Flu admissions", "Weekly rate per 100,000"),
+            ("State or DC", "Date", "Flu admissions", "Weekly rate per 100,000"),
             [
                 (
+                    row["location_name"],
                     row["date"][:10],
                     row["value"] or "N/A",
                     row["weekly_rate"] or "N/A",
                 )
-                for row in massachusetts
+                for row in reversed(recent_rows)
             ],
         )
 

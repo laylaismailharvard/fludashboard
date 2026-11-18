@@ -54,5 +54,7 @@ def call_to_action(state, trend):
 
 
 if __name__ == "__main__":
-    for flu_trend in ("rising", "steady", "falling"):
-        print(f"{flu_trend.title()}:\n{call_to_action('Massachusetts', flu_trend)}\n")
+    state_links = load_state_links()
+    print(
+        f"Flu-shot information is available for {len(state_links) - 1} states and DC."
+    )

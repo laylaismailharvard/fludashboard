@@ -4,7 +4,6 @@ from pathlib import Path
 
 from baseline_forecast import HORIZONS, build_forecasts
 from check_flu_data import (
-    JURISDICTIONS,
     load_latest_snapshot,
     parse_admissions,
     parse_date,
@@ -15,11 +14,8 @@ ROOT_DIR = Path(__file__).resolve().parent
 SNAPSHOTS_DIR = ROOT_DIR / "data" / "snapshots"
 SCORES_PATH = ROOT_DIR / "data" / "scores" / "baseline_scores.csv"
 SEASON_START_YEARS = (2023, 2024, 2025)
-MISSING_DATA_NOTE = (
-    "Massachusetts, Minnesota, and West Virginia had missing data from May "
-    "to October 2024, when reporting was not required; results for those "
-    "states in that period may be less reliable."
-)
+REPORTING_GAP_START = date(2024, 5, 18)
+REPORTING_GAP_END = date(2024, 10, 5)
 SCORE_COLUMNS = (
     "season",
     "location",
@@ -33,6 +29,7 @@ SCORE_COLUMNS = (
     "lower_95",
     "upper_95",
     "actual_value",
+    "reporting_gap",
     "inside_50",
     "inside_95",
     "wis",
@@ -66,11 +63,10 @@ def score_forecasts(rows):
     target_values = {}
     for row in rows:
         state = row.get("location_name", "").strip()
-        if state in JURISDICTIONS:
+        if state:
             target_values[(state, parse_date(row["date"]))] = parse_admissions(
                 row.get("value", "")
             )
-
     scores = []
     for start_year in SEASON_START_YEARS:
         season = f"{start_year}-{str(start_year + 1)[-2:]}"
@@ -86,7 +82,7 @@ def score_forecasts(rows):
                 actual = target_values.get(
                     (forecast["location_name"], parse_date(forecast["forecast_date"]))
                 )
-                if actual is None:
+                if actual is None or actual < 0:
                     continue
 
                 lower_50 = forecast["lower_50"]
@@ -98,6 +94,14 @@ def score_forecasts(rows):
                         "season": season,
                         **forecast,
                         "actual_value": actual,
+                        "reporting_gap": (
+                            forecast["location_name"]
+                            in {"Massachusetts", "Minnesota", "West Virginia"}
+                            and
+                            REPORTING_GAP_START
+                            <= parse_date(forecast["forecast_date"])
+                            <= REPORTING_GAP_END
+                        ),
                         "inside_50": lower_50 <= actual <= upper_50,
                         "inside_95": lower_95 <= actual <= upper_95,
                         "wis": weighted_interval_score(
@@ -117,7 +121,9 @@ def score_forecasts(rows):
 def save_scores(scores, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as destination:
-        writer = csv.DictWriter(destination, fieldnames=SCORE_COLUMNS)
+        writer = csv.DictWriter(
+            destination, fieldnames=SCORE_COLUMNS, lineterminator="\n"
+        )
         writer.writeheader()
         for score in scores:
             writer.writerow(
@@ -146,17 +152,21 @@ def summary_rows(scores):
             score for score in scores if score["horizon_week"] == horizon
         ]
         if not horizon_scores:
-            rows.append((f"+{horizon}", "N/A", "N/A", "N/A", "0"))
+            rows.append((f"+{horizon}", "N/A", "N/A", "N/A", "N/A", "N/A", "0"))
             continue
         count = len(horizon_scores)
         inside_50 = sum(score["inside_50"] for score in horizon_scores)
         inside_95 = sum(score["inside_95"] for score in horizon_scores)
         average_wis = sum(score["wis"] for score in horizon_scores) / count
+        coverage_50 = inside_50 / count
+        coverage_95 = inside_95 / count
         rows.append(
             (
                 f"+{horizon}",
-                f"{100 * inside_50 / count:.1f}%",
-                f"{100 * inside_95 / count:.1f}%",
+                f"{100 * coverage_50:.1f}%",
+                coverage_verdict(coverage_50, 0.50),
+                f"{100 * coverage_95:.1f}%",
+                coverage_verdict(coverage_95, 0.95),
                 f"{average_wis:.2f}",
                 str(count),
             )
@@ -164,9 +174,26 @@ def summary_rows(scores):
     return rows
 
 
+def coverage_verdict(observed, expected):
+    tolerance = 0.10
+    if observed < expected - tolerance:
+        return "too narrow"
+    if observed > expected + tolerance:
+        return "too wide"
+    return "about right"
+
+
 def print_summary(title, scores):
     print(f"\n{title}")
-    headers = ("Horizon", "Inside 50%", "Inside 95%", "Average WIS", "N")
+    headers = (
+        "Horizon",
+        "Inside 50%",
+        "50% verdict",
+        "Inside 95%",
+        "95% verdict",
+        "Average WIS",
+        "N",
+    )
     rows = summary_rows(scores)
     widths = [
         max(len(header), *(len(row[index]) for row in rows))
@@ -191,12 +218,16 @@ def main():
 
     print(f"Loaded snapshot: {snapshot_path}")
     print(f"Scored forecasts: {len(scores)}")
-    print_summary("All states and DC", scores)
+    print_summary("Including reporting-gap weeks", scores)
     print_summary(
-        "Massachusetts",
-        [score for score in scores if score["location_name"] == "Massachusetts"],
+        "Excluding reporting-gap weeks",
+        [score for score in scores if not score["reporting_gap"]],
     )
-    print(f"\nNote: {MISSING_DATA_NOTE}")
+    print(
+        "\nReporting-gap weeks are targets from "
+        f"{REPORTING_GAP_START} through {REPORTING_GAP_END} for "
+        "Massachusetts, Minnesota, and West Virginia."
+    )
     print(f"Full results saved to: {SCORES_PATH}")
     return 0
 
