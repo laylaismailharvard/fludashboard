@@ -71,9 +71,18 @@ Install the requirements as described above, then start the website from the pro
 streamlit run web_app.py
 ```
 
-The Streamlit and Plotly website is one scrolling story, not a set of separate pages. Enter a state name, abbreviation, or five-digit ZIP code (the default is Massachusetts) to update the U.S. hotspot map, state ranking, season-by-season trend, four-week forecast, model accuracy, and 12-week ER/admissions chart. The map can show rates or week-to-week change; season comparison supports up to three states, and a download button exports the selected state's history and forecast as CSV.
+The Streamlit and Plotly website is an editorial, animated scrolling story. Enter a state name, abbreviation, or five-digit ZIP code to load the story; the first valid location opens a one-time, state-specific flu-shot resource dialog.
 
-The website reads saved files in `data/` and never downloads data. If a required file is missing, it shows the script to run to create it.
+- Three count-up cards for national admissions, the selected state's admissions, and its week-to-week change.
+- A U.S. flu-admissions rate map with current-season week controls, playback, a change-from-last-week view, and a highlighted selected state.
+- An animated ranking of the ten highest-rate states, a week-by-week seasonal trend against past seasons, and an optional comparison of up to three states.
+- The lowest-WIS model's forecast with observed admissions and visible 50% and 95% uncertainty ranges, plus a one-week-ahead last-season backtest with a log-scale toggle and replayable actual line.
+- An expandable model comparison table and hospital admissions for the last 1 to 12 weeks. ER visit data contains percentages, not visit counts, so the website does not plot it as counts.
+- A persistent trend banner, a one-time flu-shot resource dialog, and a final, always-visible “What can you do?” section with state health department, VaccineFinder.org, and 211 links.
+
+Charts include play controls where useful; forecast ranges remain visible without animation. The page uses a restrained paper-and-ink theme, section transitions, a reading-progress indicator, and honors reduced-motion preferences. A CSV download in the forecast section exports the selected state's history and forecast.
+
+The website reads saved files in `data/`, caches file-backed loading, and never downloads data. If a required file is missing, it shows the script to run to create it.
 
 To verify ZIP-prefix examples at any time, run `python zip_to_state.py`. To run the complete project validation, run `python run_all_checks.py`.
 
