@@ -38,6 +38,12 @@ MODEL_INFO = {
         "forecast_script": "improved_forecast.py",
         "score_script": "improved_forecast.py",
     },
+    "calibrated": {
+        "forecast_glob": "calibrated_*.csv",
+        "scores": SCORES_DIR / "calibrated_scores.csv",
+        "forecast_script": "calibrated_forecast.py",
+        "score_script": "calibrated_forecast.py",
+    },
 }
 
 NAME_TO_CODE = {name.casefold(): code for code, name in STATE_NAMES.items()}
@@ -115,49 +121,46 @@ def get_model_choice():
     for model, info in MODEL_INFO.items():
         score_rows[model] = read_csv(info["scores"], info["score_script"])
 
-    baseline_by_key = {}
-    for row in score_rows["baseline"]:
-        if row.get("reporting_gap", "").lower() == "true":
+    score_maps = {
+        model: {
+            (
+                row.get("forecast_origin"),
+                row.get("forecast_date"),
+                row.get("location_name"),
+                row.get("horizon_week"),
+            ): row
+            for row in rows
+        }
+        for model, rows in score_rows.items()
+    }
+    matched_keys = set.intersection(*(set(rows) for rows in score_maps.values()))
+    matched = []
+    for key in matched_keys:
+        rows = {model: scores[key] for model, scores in score_maps.items()}
+        if any(row.get("reporting_gap", "").lower() == "true" for row in rows.values()):
             continue
-        key = (
-            row.get("forecast_origin"),
-            row.get("forecast_date"),
-            row.get("location_name"),
-            row.get("horizon_week"),
-        )
-        baseline_by_key[key] = row
-
-    baseline_wis = []
-    improved_wis = []
-    for row in score_rows["improved"]:
-        if row.get("reporting_gap", "").lower() == "true":
-            continue
-        key = (
-            row.get("forecast_origin"),
-            row.get("forecast_date"),
-            row.get("location_name"),
-            row.get("horizon_week"),
-        )
-        baseline_row = baseline_by_key.get(key)
-        if baseline_row is None:
-            continue
-        baseline_wis.append(float(baseline_row["wis"]))
-        improved_wis.append(float(row["wis"]))
-    if not baseline_wis:
+        matched.append(rows)
+    if not matched:
         raise ValueError(
-            "The model score files have no matched non-gap weeks. "
-            "Run `python score_baseline.py` and `python improved_forecast.py`."
+            "The model score files have no matched non-reporting-gap forecasts. "
+            "Run `python score_baseline.py`, `python improved_forecast.py`, "
+            "and `python calibrated_forecast.py`."
         )
 
-    baseline_average = sum(baseline_wis) / len(baseline_wis)
-    improved_average = sum(improved_wis) / len(improved_wis)
-    model = "improved" if improved_average < baseline_average else "baseline"
+    averages = {
+        model: sum(float(rows[model]["wis"]) for rows in matched) / len(matched)
+        for model in score_rows
+    }
+    model = min(averages, key=averages.get)
+    competitors = ", ".join(
+        f"{name.title()} {score:.2f}"
+        for name, score in averages.items()
+        if name != model
+    )
     reason = (
-        f"{model.title()} is shown because its average WIS "
-        f"({min(baseline_average, improved_average):.2f}) was lower than "
-        f"{'Baseline' if model == 'improved' else 'Improved'} "
-        f"({max(baseline_average, improved_average):.2f}) on matched weeks "
-        "excluding the reporting gap."
+        f"{model.title()} is shown because it had the lowest average WIS "
+        f"({averages[model]:.2f}) across {len(matched):,} matched forecasts, "
+        f"excluding reporting-gap weeks. The other models scored {competitors}."
     )
     return model, reason, score_rows
 
@@ -608,9 +611,22 @@ def show_trust(state):
 
 
 def show_vaccine_info(state):
+    print("\nWould you like to help keep people in your community safe from the flu?")
+    answer = input("Type yes or no: ").strip().casefold()
+    if answer not in {"yes", "y"}:
+        print("No problem. You can come back to these flu-shot resources anytime.")
+        answer = input("Would you like to see the links anyway? (yes/no): ").strip().casefold()
+        if answer not in {"yes", "y"}:
+            print("How to read this: These links can help you find local vaccine information and appointments.")
+            print("Press Enter to return to the menu.")
+            input()
+            return
+
     trend, _ = get_trend(state)
     print(f"\n{call_to_action(state, trend)}")
-    print("This program does not book appointments.")
+    print(
+        "This site does not book appointments. Use the links above to find and book a flu shot."
+    )
     print("How to read this: These links can help you find local vaccine information and appointments.")
     print("Press Enter to return to the menu.")
     input()

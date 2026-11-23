@@ -4,7 +4,7 @@ This project collects weekly U.S. flu hospital admission data, builds state-leve
 
 ## Setup
 
-From the project directory, create and activate a virtual environment, then install the one listed dependency:
+From the project directory, create and activate a virtual environment, then install the listed dependencies:
 
 ```bash
 python3 -m venv .venv
@@ -54,11 +54,37 @@ python improved_forecast.py
 Backtests the damped-trend model for all states and DC, compares it with baseline, and saves its forecasts.
 
 ```bash
+python calibrated_forecast.py
+```
+Backtests ranges calibrated from the baseline's historical errors, compares all three models, and saves calibrated forecasts.
+
+```bash
 python dashboard.py
 ```
 Starts the interactive terminal dashboard; it reads saved files and does not download data.
 
+## Website
+
+Install the requirements as described above, then start the website from the project directory:
+
+```bash
+streamlit run web_app.py
+```
+
+The Streamlit and Plotly website is one scrolling story, not a set of separate pages. Enter a state name, abbreviation, or five-digit ZIP code (the default is Massachusetts) to update the U.S. hotspot map, state ranking, season-by-season trend, four-week forecast, model accuracy, and 12-week ER/admissions chart. The map can show rates or week-to-week change; season comparison supports up to three states, and a download button exports the selected state's history and forecast as CSV.
+
+The website reads saved files in `data/` and never downloads data. If a required file is missing, it shows the script to run to create it.
+
 To verify ZIP-prefix examples at any time, run `python zip_to_state.py`. To run the complete project validation, run `python run_all_checks.py`.
+
+## Calibrated model
+
+The calibrated model keeps the baseline's forecast value and estimates the 50% and 95% ranges from empirical quantiles of the baseline's past log errors at each horizon, using only errors known by each forecast date. Its backtest is saved to `data/scores/calibrated_scores.csv`, and the dashboards and presentation statistics choose the model with the lowest average WIS across matched forecasts.
+
+## New project files
+
+- `web_app.py` is the Streamlit website.
+- `calibrated_forecast.py` backtests and creates calibrated forecast ranges.
 
 ## Dashboard example
 
@@ -70,7 +96,8 @@ At the state prompt, type `02138`, `MA`, or `Massachusetts`; the dashboard maps 
 - `data/snapshots/flu_hospital_breakdown_YYYY-MM-DD.csv` contains total flu admissions, hospitalized and ICU patient counts, pediatric and adult admissions, and the derived ICU share where values are available.
 - `data/snapshots/flu_er_visits_YYYY-MM-DD.csv` contains weekly state-level proportions of emergency department visits due to flu.
 - `data/forecasts/baseline_YYYY-MM-DD.csv` and `data/forecasts/improved_YYYY-MM-DD.csv` contain state forecasts with 50% and 95% ranges. The baseline script also saves `baseline_YYYY-MM-DD.png`.
-- `data/scores/baseline_scores.csv` and `data/scores/improved_scores.csv` contain backtest forecasts, real outcomes, reporting-gap flags, interval coverage, and WIS.
+- `data/scores/baseline_scores.csv`, `data/scores/improved_scores.csv`, and `data/scores/calibrated_scores.csv` contain backtest forecasts, real outcomes, reporting-gap flags, interval coverage, and WIS.
+- `data/forecasts/calibrated_YYYY-MM-DD.csv` contains the current baseline-valued forecasts with error-calibrated ranges.
 - `data/charts/<state>_forecast.png` is created when the dashboard displays a forecast.
 - `data/flu_admissions.png` is a chart created by `get_flu_data.py`.
 

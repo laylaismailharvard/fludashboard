@@ -8,14 +8,13 @@ from baseline_forecast import (
     save_forecasts,
 )
 from check_flu_data import (
+    is_reporting_gap,
     JURISDICTIONS,
     load_latest_snapshot,
     parse_admissions,
     parse_date,
 )
 from score_baseline import (
-    REPORTING_GAP_END,
-    REPORTING_GAP_START,
     SCORE_COLUMNS,
     SEASON_START_YEARS,
     season_saturdays,
@@ -111,10 +110,6 @@ def all_calibration_points(rows):
             ]
             points.extend(build_improved_points(rows_as_of_origin))
     return points
-
-
-def reporting_gap(target_date):
-    return REPORTING_GAP_START <= target_date <= REPORTING_GAP_END
 
 
 def calibration_errors_as_of(origin, historical_points, target_values):
@@ -215,8 +210,9 @@ def score_improved(rows, baseline_scores):
                 )
                 if actual is None or actual < 0:
                     continue
-                forecast["reporting_gap"] = reporting_gap(
-                    parse_date(forecast["forecast_date"])
+                forecast["reporting_gap"] = is_reporting_gap(
+                    forecast["location_name"],
+                    forecast["forecast_date"],
                 )
                 scores.append(
                     {

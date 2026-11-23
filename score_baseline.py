@@ -4,6 +4,9 @@ from pathlib import Path
 
 from baseline_forecast import HORIZONS, build_forecasts
 from check_flu_data import (
+    REPORTING_GAP_END,
+    REPORTING_GAP_START,
+    is_reporting_gap,
     load_latest_snapshot,
     parse_admissions,
     parse_date,
@@ -14,8 +17,6 @@ ROOT_DIR = Path(__file__).resolve().parent
 SNAPSHOTS_DIR = ROOT_DIR / "data" / "snapshots"
 SCORES_PATH = ROOT_DIR / "data" / "scores" / "baseline_scores.csv"
 SEASON_START_YEARS = (2023, 2024, 2025)
-REPORTING_GAP_START = date(2024, 5, 18)
-REPORTING_GAP_END = date(2024, 10, 5)
 SCORE_COLUMNS = (
     "season",
     "location",
@@ -94,13 +95,9 @@ def score_forecasts(rows):
                         "season": season,
                         **forecast,
                         "actual_value": actual,
-                        "reporting_gap": (
-                            forecast["location_name"]
-                            in {"Massachusetts", "Minnesota", "West Virginia"}
-                            and
-                            REPORTING_GAP_START
-                            <= parse_date(forecast["forecast_date"])
-                            <= REPORTING_GAP_END
+                        "reporting_gap": is_reporting_gap(
+                            forecast["location_name"],
+                            forecast["forecast_date"],
                         ),
                         "inside_50": lower_50 <= actual <= upper_50,
                         "inside_95": lower_95 <= actual <= upper_95,

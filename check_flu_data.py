@@ -61,6 +61,20 @@ STATE_NAMES = {
 }
 JURISDICTIONS = STATE_NAMES | {"District of Columbia"}
 REPORTING_REQUIRED_DATE = date(2024, 11, 1)
+REPORTING_GAP_START = date(2024, 5, 18)
+REPORTING_GAP_END = date(2024, 10, 5)
+REPORTING_GAP_STATES = {
+    "Massachusetts",
+    "Minnesota",
+    "West Virginia",
+}
+
+
+def is_reporting_gap(state, target_week):
+    return (
+        state in REPORTING_GAP_STATES
+        and REPORTING_GAP_START <= parse_date(target_week) <= REPORTING_GAP_END
+    )
 
 
 def parse_date(value):
