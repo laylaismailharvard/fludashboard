@@ -13,7 +13,7 @@
 5. More graphs and visuals: The dashboard now has the map, an animated top-ten ranking, this season compared with past seasons, the forecast with 50% and 95% ranges, a one-week-ahead back-test and a hospital admissions timeline. The forecast chart is deliberately not animated so its ranges always show from a week to week basis, and the only remaining gap is the local hotspot map!
 
 ## Questions for my mentor
-* Does the page’s story flow clearly for someone unfamiliar with flu data? Which section do you think I should change change?
+* Does the page’s story flow clearly for someone unfamiliar with flu data? Which section do you think I should change?
 
 * Do you think the forecast ranges and backtest explanations are easy to understand?
 

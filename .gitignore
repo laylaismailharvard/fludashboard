@@ -1,3 +1,4 @@
-data/flu_vaccinating_provider_locations.csv
 venv/
+.venv/
 __pycache__/
+.DS_Store

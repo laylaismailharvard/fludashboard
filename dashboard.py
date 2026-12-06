@@ -660,10 +660,8 @@ def show_about(state):
         "- ZIP three-digit prefix ranges in zip_to_state.py to map a ZIP code "
         "to a state."
     )
-    print(
-        "- state_links.csv, VaccineFinder.org, and 211.org for flu-shot "
-        "information and referrals."
-    )
+    print("- state_links.csv and VaccineFinder.org.")
+    print("- National 211 hotline: 211.org")
     print(
         f"Admission snapshot: {snapshot_path.name}; latest {state} observation: "
         f"{latest_date if latest_date else 'not available'}."

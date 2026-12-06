@@ -58,5 +58,6 @@
 Flu admissions are rising. Getting a flu shot can help protect you and those around you.
 Massachusetts flu information: https://www.mass.gov/flu
 Find a flu shot: https://www.vaccinefinder.org/
-Call 211 or visit https://www.211.org/ for help finding free or low-cost flu shots.
+National 211 hotline
+A free, confidential national hotline that connects you to local help, including low-cost flu shots. Call 211 or visit 211.org.
 ```

@@ -1,129 +1,83 @@
 # Flu Hospitalization Forecasting
 
-This project collects weekly U.S. flu hospital admission data, builds state-level forecasts, and checks how accurate those forecasts have been. Its terminal dashboard also explains recent trends and links people to flu-shot information.
+## Summary
 
-## Setup
+This project downloads public CDC FluSight weekly flu-hospital admission and emergency-department proportion data, plus CDC NHSN hospital data. It checks the source data, generates state-level forecasts, and backtests three models using weighted interval score (WIS) and interval coverage. A Streamlit and Plotly website presents trends, forecasts, uncertainty, and flu-shot resources. The project uses no API key and does not book appointments.
 
-From the project directory, create and activate a virtual environment, then install the listed dependencies:
+## Repo structure
+
+- `.streamlit/` — Streamlit application configuration.
+- `archive/` — Retired `clinic_finder.py`, `location_lookup.py`, their tests, `download_data.py`, `failed_links.csv`, and the unused Census ZIP; not used by the final project.
+- `archive/data/` — Archived Census ZIP-code geography data.
+- `data/` — Project data and generated outputs, organized into the subfolders below.
+- `data/snapshots/` — Dated copies of public admissions, ER-proportion, and hospital-breakdown data.
+- `data/forecasts/` — Dated baseline, improved, and calibrated forecast outputs.
+- `data/scores/` — Forecast backtests, actual outcomes, interval coverage, and WIS results for each model.
+- `data/charts/` — Saved dashboard and presentation charts.
+- `journals/` — Course project journals; retained as project records and not used at runtime.
+- `data/presentation_stats.md` — Generated summary of data coverage, trends, forecast scores, and limitations.
+- `.gitignore` — Excludes local environments, Python bytecode, and macOS metadata.
+- `baseline_forecast.py` — Builds persistence forecasts from the latest observed admissions.
+- `calibrated_forecast.py` — Backtests calibrated intervals and produces current calibrated forecasts.
+- `call_to_action.py` — Builds state-specific flu-shot guidance, including National 211 hotline information.
+- `check_flu_data.py` — Validates admission snapshots and reports data-quality checks.
+- `dashboard.py` — Runs the interactive terminal dashboard and shares data-loading helpers with the website.
+- `get_er_visits.py` — Downloads CDC FluSight state-level ER visit proportions.
+- `get_flu_data.py` — Downloads public weekly admissions and creates the admissions chart.
+- `get_hospital_breakdown.py` — Downloads CDC NHSN hospital, age, and ICU data.
+- `improved_forecast.py` — Builds and scores damped-trend forecasts.
+- `presentation_charts.py` — Generates presentation cover and forecast charts.
+- `presentation_stats.py` — Writes `data/presentation_stats.md` from saved data and scores.
+- `requirements.txt` — Lists the project's third-party Python packages.
+- `run_all_checks.py` — Runs automated data, forecast, resource-link, and ZIP-mapping checks.
+- `run_pipeline.py` — Runs downloads, checks, model/scoring steps, and presentation outputs in order.
+- `score_baseline.py` — Backtests and scores baseline forecasts.
+- `state_links.csv` — State and DC public-health flu-information URLs.
+- `web_app.py` — Streamlit and Plotly scrolling story website.
+- `zip_to_state.py` — Maps supported five-digit ZIP codes to states by ZIP prefix.
+
+## Setup and running
+
+Use Python 3.9 or newer (the project environment was tested with Python 3.9.6). From the repository directory:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
-
-On Windows Command Prompt, activate the environment with `.venv\Scripts\activate` instead.
-
-## Run it in order
-
-Run each command from the project directory:
-
-```bash
-python get_flu_data.py
-```
-Downloads weekly flu admissions and saves a dated snapshot.
-
-```bash
-python check_flu_data.py
-```
-Checks the newest snapshot for missing data, date coverage, and state-code formatting.
-
-```bash
-python get_hospital_breakdown.py
-```
-Downloads the CDC NHSN hospital breakdown, including flu admissions by age and ICU counts.
-
-```bash
-python get_er_visits.py
-```
-Downloads state-level emergency-department visit proportions due to flu from the CDC FluSight forecast hub.
-
-```bash
-python baseline_forecast.py
-```
-Creates and saves baseline forecasts for all 50 states and DC.
-
-```bash
-python score_baseline.py
-```
-Backtests the baseline model for all states and DC and reports coverage and weighted interval scores.
-
-```bash
-python improved_forecast.py
-```
-Backtests the damped-trend model for all states and DC, compares it with baseline, and saves its forecasts.
-
-```bash
-python calibrated_forecast.py
-```
-Backtests ranges calibrated from the baseline's historical errors, compares all three models, and saves calibrated forecasts.
-
-```bash
-python dashboard.py
-```
-Starts the interactive terminal dashboard; it reads saved files and does not download data.
-
-## Website
-
-Install the requirements as described above, then start the website from the project directory:
-
-```bash
+python run_pipeline.py
 streamlit run web_app.py
 ```
 
-The Streamlit and Plotly website is an editorial, animated scrolling story. Enter a state name, abbreviation, or five-digit ZIP code to load the story; the first valid location opens a one-time, state-specific flu-shot resource dialog.
+On Windows, activate the environment with `.venv\Scripts\activate`. No API key is needed; the pipeline downloads CDC data from public sources.
 
-- Three count-up cards for national admissions, the selected state's admissions, and its week-to-week change.
-- A U.S. flu-admissions rate map with current-season week controls, playback, a change-from-last-week view, and a highlighted selected state.
-- An animated ranking of the ten highest-rate states, a week-by-week seasonal trend against past seasons, and an optional comparison of up to three states.
-- The lowest-WIS model's forecast with observed admissions and visible 50% and 95% uncertainty ranges, plus a one-week-ahead last-season backtest with a log-scale toggle and replayable actual line.
-- An expandable model comparison table and hospital admissions for the last 1 to 12 weeks. ER visit data contains percentages, not visit counts, so the website does not plot it as counts.
-- A persistent trend banner, a one-time flu-shot resource dialog, and a final, always-visible “What can you do?” section with state health department, VaccineFinder.org, and 211 links.
+## Testing
 
-Charts include play controls where useful; forecast ranges remain visible without animation. The page uses a restrained paper-and-ink theme, section transitions, a reading-progress indicator, and honors reduced-motion preferences. A CSV download in the forecast section exports the selected state's history and forecast.
+`check_flu_data.py` checks that admissions are recent, all 50 states and DC appear, values are not missing or negative, weekly dates are continuous outside the known reporting gap, and jurisdiction codes are preserved correctly. `run_all_checks.py` also checks forecast coverage and ranges, model outputs, ZIP mappings, and state resource links. The three models are backtested against matched real outcomes and compared using WIS and interval coverage. The website was manually checked with Massachusetts, California, and ZIP `02138` (which resolves to Massachusetts).
 
-The website reads saved files in `data/`, caches file-backed loading, and never downloads data. If a required file is missing, it shows the script to run to create it.
+## Models
 
-To verify ZIP-prefix examples at any time, run `python zip_to_state.py`. To run the complete project validation, run `python run_all_checks.py`.
+WIS (weighted interval score) measures how far off a forecast was, counting both its best guess and its ranges. Ranges that miss the real number, or are wider than needed, add to the score. Lower is better.
 
-## Calibrated model
+- **Baseline:** Carries the latest observed admission count forward at each horizon. It is the simplest reference and has the lowest matched-backtest average WIS, **69.08**; its 95% ranges covered **81%** of outcomes.
+- **Improved:** Fits a damped trend in log admissions using the four latest observations. It tests whether a short-term trend improves on persistence; its average WIS is **98.92**.
+- **Calibrated:** Keeps the baseline point forecast and estimates ranges from historical baseline errors. It provides better-calibrated uncertainty, with **95%** 95%-range coverage and average WIS **81.67**.
 
-The calibrated model keeps the baseline's forecast value and estimates the 50% and 95% ranges from empirical quantiles of the baseline's past log errors at each horizon, using only errors known by each forecast date. Its backtest is saved to `data/scores/calibrated_scores.csv`, and the dashboards and presentation statistics choose the model with the lowest average WIS across matched forecasts.
-
-## New project files
-
-- `web_app.py` is the Streamlit website.
-- `calibrated_forecast.py` backtests and creates calibrated forecast ranges.
-
-## Dashboard example
-
-At the state prompt, type `02138`, `MA`, or `Massachusetts`; the dashboard maps a five-digit ZIP code to a state using its three-digit prefix. The menu shows a forecast, trends, state rankings, hospital counts, ER visits, forecast accuracy, and flu-shot resources. Choose `9` to switch states or `10` to quit.
-
-## Output files
-
-- `data/snapshots/flu_admissions_YYYY-MM-DD.csv` contains the weekly state-level flu admissions used for forecasting.
-- `data/snapshots/flu_hospital_breakdown_YYYY-MM-DD.csv` contains total flu admissions, hospitalized and ICU patient counts, pediatric and adult admissions, and the derived ICU share where values are available.
-- `data/snapshots/flu_er_visits_YYYY-MM-DD.csv` contains weekly state-level proportions of emergency department visits due to flu.
-- `data/forecasts/baseline_YYYY-MM-DD.csv` and `data/forecasts/improved_YYYY-MM-DD.csv` contain state forecasts with 50% and 95% ranges. The baseline script also saves `baseline_YYYY-MM-DD.png`.
-- `data/scores/baseline_scores.csv`, `data/scores/improved_scores.csv`, and `data/scores/calibrated_scores.csv` contain backtest forecasts, real outcomes, reporting-gap flags, interval coverage, and WIS.
-- `data/forecasts/calibrated_YYYY-MM-DD.csv` contains the current baseline-valued forecasts with error-calibrated ranges.
-- `data/charts/<state>_forecast.png` is created when the dashboard displays a forecast.
-- `data/flu_admissions.png` is a chart created by `get_flu_data.py`.
-
-The dated filenames use the day the script ran; dates inside the CSVs identify the reported week or forecast origin.
-
-## Troubleshooting
-
-- If the dashboard says a data file is missing, run the Python script named in its message. The normal order is listed above.
-- If a download fails, check your internet connection and try the corresponding download script again. `get_hospital_breakdown.py` prints an error and exits without writing a new breakdown snapshot.
-- If the dashboard does not recognize a state, try its full name, two-letter abbreviation, or five-digit ZIP code. ZIP codes are kept as text, so leading zeros such as `02138` are preserved; run `python zip_to_state.py` to see the tested examples.
-- `NA` and blank data are treated as missing, not as zero. Forecast points and interval bounds are kept nonnegative.
-- ER data may be missing for a state in a particular week; the dashboard shows `N/A` rather than converting it to zero.
+Scores are averages over 21,150 matched forecasts, excluding the flagged reporting-gap weeks; lower WIS is better.
 
 ## Known limitations
 
-- Forecasts are state-level and do not describe individual hospitals or local communities.
-- Hospital reporting was not required for Massachusetts, Minnesota, and West Virginia from May 18 through October 5, 2024. Scores flag these weeks, and results that include them may be less reliable.
-- ER visit percentages are available at the state level. Walk-in and urgent care clinic visits are not included because there is no public state-level data for them.
-- Forecast ranges are estimates based on past errors and are not guarantees.
-- The program provides flu-shot links and information but does not book vaccine appointments.
+- Forecasts and the map are state-level, not local or county-level.
+- Public ER data are proportions of visits due to flu, not state-level visit counts.
+- Massachusetts, Minnesota, and West Virginia have a 2024 hospital-reporting gap.
+- The baseline model's 95% ranges are too narrow: observed coverage is 81%, below the nominal 95%.
+- The website links to flu-shot resources but does not book vaccine appointments.
+
+## Next steps
+
+- Add county-level data if a suitable public source becomes available.
+- Use the calibrated model's ranges in the website.
+- Support automatic weekly data and forecast updates.
+
+## Credits
+
+CDC FluSight Forecast Hub for admissions, ER-proportion data, and forecast targets; CDC National Healthcare Safety Network (NHSN) for hospital data; Streamlit and Plotly for the website and charts; and GitHub Copilot as a coding assistant. Delphi Epidata is not used by this project.

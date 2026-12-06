@@ -5,6 +5,11 @@ from pathlib import Path
 STATE_LINKS_PATH = Path(__file__).resolve().parent / "state_links.csv"
 VACCINE_FINDER_URL = "https://www.vaccinefinder.org/"
 HELP_211_URL = "https://www.211.org/"
+HELP_211_LABEL = "National 211 hotline"
+HELP_211_NOTE = (
+    "A free, confidential national hotline that connects you to local help, "
+    "including low-cost flu shots. Call 211 or visit 211.org."
+)
 TREND_MESSAGES = {
     "rising": (
         "Flu admissions are rising. Getting a flu shot can help protect you "
@@ -49,7 +54,7 @@ def call_to_action(state, trend):
         f"{TREND_MESSAGES[trend_key]}\n"
         f"{state.strip()} flu information: {flu_page_url}\n"
         f"Find a flu shot: {VACCINE_FINDER_URL}\n"
-        f"Call 211 or visit {HELP_211_URL} for help finding free or low-cost flu shots."
+        f"{HELP_211_LABEL}: 211.org"
     )
 
 
