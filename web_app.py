@@ -14,7 +14,6 @@ from call_to_action import (
     HELP_211_URL,
     STATE_LINKS_PATH,
     VACCINE_FINDER_URL,
-    call_to_action,
     load_state_links,
 )
 from check_flu_data import parse_admissions, parse_date
@@ -68,7 +67,7 @@ def inject_css():
     st.markdown(
         f"""
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         :root {{
             --background: {THEME["background"]};
             --card: {THEME["card"]};
@@ -86,8 +85,7 @@ def inject_css():
             --compare-2: {THEME["compare_2"]};
             --compare-3: {THEME["compare_3"]};
             --map-low: {THEME["map_low"]};
-            --font-sans: "Inter", sans-serif;
-            --font-serif: "Source Serif 4", Georgia, serif;
+            --font-sans: "Inter", -apple-system, "Segoe UI", sans-serif;
         }}
         html, body, .stApp, .stApp * {{
             font-family: var(--font-sans);
@@ -101,6 +99,8 @@ def inject_css():
         .stApp {{
             background: var(--background);
             color: var(--body);
+            font-size: 18px;
+            line-height: 1.65;
         }}
         [data-testid="stHeader"], [data-testid="stFooter"],
         [data-testid="stToolbar"], [data-testid="stHeaderActionElements"],
@@ -124,53 +124,70 @@ def inject_css():
             font-variant-numeric: tabular-nums;
         }}
         .st-key-hero {{
-            padding: 44px 0 0;
+            box-sizing: border-box;
+            justify-content: center;
+            min-height: calc(100dvh - 56px);
+            padding: 40px 0;
         }}
         .hero-heading {{
-            margin: 0 0 20px;
+            margin: 0 0 28px;
         }}
         .hero-eyebrow, .story-eyebrow, .closing-eyebrow {{
             color: var(--accent);
             font-size: 13px;
             font-weight: 600;
-            letter-spacing: .12em;
-            line-height: 1.35;
+            letter-spacing: .1em;
+            line-height: 1.4;
             margin: 0;
             text-transform: uppercase;
         }}
         .hero-heading h1 {{
             color: var(--ink);
-            font-family: var(--font-serif) !important;
-            font-size: 64px;
+            font-size: 48px;
             font-weight: 700;
-            letter-spacing: -.01em;
-            line-height: 1.08;
-            margin: 10px 0 12px;
-            max-width: 1100px;
+            letter-spacing: -.02em;
+            line-height: 1.15;
+            margin: 16px 0 20px;
+            max-width: 960px;
+            padding: 0;
         }}
         .hero-dek, .story-dek {{
             color: var(--body);
-            font-size: 19px;
+            font-size: 18px;
             font-weight: 400;
-            line-height: 1.5;
+            line-height: 1.65;
             margin: 0;
-            max-width: 900px;
+            max-width: 720px;
         }}
         .st-key-hero [data-testid="stWidgetLabel"] {{
             display: none;
         }}
-        .st-key-hero input {{
+        .st-key-hero [data-testid="stTextInputRootElement"] {{
+            align-items: center;
             background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            color: var(--body);
-            font-size: 16px;
-            height: 56px;
-            padding: 0 16px;
+            border: 1px solid var(--border) !important;
+            border-radius: 12px !important;
+            box-shadow: 0 2px 14px rgba(0,0,0,0.04);
+            box-sizing: border-box;
+            height: 60px !important;
+            max-width: 720px;
+            transition: border-color .2s ease, box-shadow .2s ease;
         }}
-        .st-key-hero input:focus {{
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px var(--accent-soft);
+        .st-key-hero [data-testid="stTextInputRootElement"]:focus-within {{
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 4px var(--accent-soft);
+        }}
+        .st-key-hero [data-baseweb="base-input"] {{
+            background: transparent !important;
+            height: 100% !important;
+        }}
+        .st-key-hero input {{
+            background: transparent !important;
+            color: var(--ink);
+            font-size: 18px !important;
+            height: 100% !important;
+            line-height: 1.4 !important;
+            padding: 0 20px !important;
         }}
         .hero-stats {{
             background: var(--card);
@@ -178,13 +195,21 @@ def inject_css():
             border-radius: 16px;
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            margin: 24px 0 0;
-            padding: 24px;
+            grid-template-rows: auto auto auto;
+            margin: 36px 0 0;
+            padding: 28px 32px;
         }}
+        /* Each box shares the card's three rows (label / number / date), so a
+           label that wraps to two lines pushes every number down together. */
         .hero-stat {{
+            align-content: start;
+            border-right: 1px solid var(--border);
+            display: grid;
+            grid-row: span 3;
+            grid-template-rows: subgrid;
             min-width: 0;
             padding: 0 24px;
-            border-right: 1px solid var(--border);
+            row-gap: 0;
         }}
         .hero-stat:first-child {{
             padding-left: 0;
@@ -198,43 +223,39 @@ def inject_css():
             font-size: 13px;
             font-weight: 600;
             letter-spacing: .08em;
-            line-height: 1.35;
+            line-height: 1.4;
             text-transform: uppercase;
         }}
         .hero-stat-value {{
             color: var(--ink);
-            font-family: var(--font-serif) !important;
-            font-size: 44px;
+            font-size: 40px;
             font-weight: 700;
-            line-height: 1.12;
-            margin-top: 6px;
+            letter-spacing: -.02em;
+            line-height: 1.15;
+            margin-top: 10px;
         }}
         .hero-stat-change .hero-stat-value {{
             color: var(--accent);
         }}
         .hero-stat-date {{
             color: var(--muted);
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 400;
-            margin-top: 4px;
-        }}
-        .hero-summary {{
-            color: var(--body);
-            font-size: 19px;
-            line-height: 1.5;
-            margin: 16px 0 0;
-            max-width: 900px;
+            margin-top: 6px;
         }}
         .topbar-inner {{
             align-items: center;
+            box-sizing: border-box;
             display: flex;
             height: 56px;
             justify-content: space-between;
             margin: auto;
             max-width: 1200px;
+            padding: 0 32px;
             width: 100%;
         }}
-        [data-testid="stLayoutWrapper"]:has(> .st-key-topbar) {{
+        [data-testid="stLayoutWrapper"]:has(> .st-key-topbar),
+        [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > .st-key-topbar {{
             background: rgba(250,249,247,.92);
             backdrop-filter: blur(8px);
             border-bottom: 1px solid var(--border);
@@ -258,7 +279,7 @@ def inject_css():
         }}
         .topbar-state {{
             color: var(--ink);
-            font-size: 15px;
+            font-size: 16px;
             line-height: 1.4;
         }}
         .topbar-state strong {{
@@ -268,53 +289,82 @@ def inject_css():
             color: var(--accent);
             font-weight: 600;
         }}
+        .topbar-brand {{
+            color: var(--ink);
+            font-size: 16px;
+            font-weight: 700;
+        }}
         .topbar-link {{
             background: var(--accent);
             border-radius: 999px;
             color: var(--card) !important;
             font-size: 14px;
             font-weight: 600;
-            padding: 9px 16px;
+            padding: 9px 18px;
             text-decoration: none !important;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }}
+        .topbar-link:hover {{
+            box-shadow: 0 6px 18px rgba(164,36,59,.28);
+            transform: translateY(-1px);
         }}
         .st-key-change-summary {{
-            margin: 24px 0 0;
+            margin: 28px 0 0;
         }}
         .change-summary-heading {{
-            color: var(--ink);
-            font-family: var(--font-serif) !important;
-            font-size: 24px;
-            font-weight: 700;
-            line-height: 1.2;
-            margin: 0 0 8px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: .08em;
+            line-height: 1.4;
+            margin: 0 0 12px;
+            padding: 0;
+            text-transform: uppercase;
         }}
         .change-summary-list {{
-            color: var(--body);
-            font-size: 15px;
-            line-height: 1.45;
+            display: grid;
+            gap: 12px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            list-style: none;
             margin: 0;
-            padding-left: 20px;
+            padding: 0;
+        }}
+        .change-summary-list li {{
+            background: rgba(255,255,255,.6);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--body);
+            margin: 0;
+            padding: 14px 18px;
+        }}
+        .change-summary-list li strong {{
+            color: var(--ink);
+            display: block;
+            font-weight: 600;
         }}
         [class*="st-key-story-section-"] {{
-            margin: 64px auto 0;
+            box-sizing: border-box;
+            justify-content: center;
+            margin: 0 auto;
             max-width: 1200px;
-            scroll-margin-top: 88px;
+            min-height: calc(100dvh - 56px);
+            padding: 24px 0;
         }}
         .story-header {{
             margin: 0 0 24px;
-            scroll-margin-top: 88px;
         }}
         .story-headline {{
             color: var(--ink);
-            font-family: var(--font-serif) !important;
-            font-size: 40px;
+            font-size: 32px;
             font-weight: 700;
-            letter-spacing: -.01em;
-            line-height: 1.15;
-            margin: 10px 0 0;
+            letter-spacing: -.015em;
+            line-height: 1.25;
+            margin: 12px 0 0;
+            max-width: 1000px;
+            padding: 0;
         }}
         .story-dek {{
-            margin-top: 12px;
+            margin-top: 10px;
         }}
         [class*="st-key-chart-card-"] {{
             background: var(--card);
@@ -322,8 +372,13 @@ def inject_css():
             border-radius: 16px;
             box-shadow: 0 2px 14px rgba(0,0,0,0.05);
             box-sizing: border-box;
-            gap: 12px !important;
-            padding: 24px;
+            gap: 14px !important;
+            padding: 28px 32px;
+            transition: transform .35s ease, box-shadow .35s ease;
+        }}
+        [class*="st-key-chart-card-"]:hover {{
+            box-shadow: 0 14px 40px rgba(20,20,20,0.08);
+            transform: translateY(-3px);
         }}
         [class*="st-key-chart-card-"] > [data-testid="stElementContainer"] {{
             margin: 0 !important;
@@ -331,56 +386,11 @@ def inject_css():
         }}
         .chart-card-title {{
             color: var(--ink);
-            font-family: var(--font-serif) !important;
-            font-size: 20px;
-            font-weight: 700;
-            line-height: 1.25;
-            margin: 0 0 4px;
-        }}
-        .reading-panel {{
-            background: var(--side-panel);
-            border-radius: 16px;
-            color: var(--body);
-            height: 100%;
-            padding: 20px;
-        }}
-        .reading-title {{
-            color: var(--body);
-            font-size: 16px;
+            font-size: 18px;
             font-weight: 600;
             line-height: 1.4;
-            margin: 0 0 8px;
-        }}
-        .reading-copy {{
-            color: var(--body);
-            font-size: 15px;
-            line-height: 1.5;
-            margin: 0;
-        }}
-        .takeaway-card {{
-            background: var(--card);
-            border-left: 4px solid var(--accent);
-            border-radius: 12px;
-            margin-top: 20px;
-            padding: 16px 20px;
-        }}
-        .takeaway-eyebrow {{
-            color: var(--accent);
-            font-size: 13px;
-            font-weight: 600;
-            letter-spacing: .12em;
-            line-height: 1.35;
-            margin: 0 0 8px;
-        }}
-        .takeaway-copy {{
-            color: var(--body);
-            font-size: 16px;
-            line-height: 1.55;
-            margin: 0;
-        }}
-        .takeaway-copy strong {{
-            color: var(--ink);
-            font-weight: 700;
+            margin: 0 0 4px;
+            padding: 0;
         }}
         .st-key-map-controls [data-testid="stWidgetLabel"] {{
             display: none;
@@ -392,7 +402,7 @@ def inject_css():
             border: 1px solid var(--border);
             border-radius: 999px;
             color: var(--body);
-            font-size: 13px;
+            font-size: 14px;
             min-height: 32px;
             padding: 5px 12px;
         }}
@@ -408,7 +418,7 @@ def inject_css():
         }}
         .st-key-trust-controls label {{
             color: var(--muted);
-            font-size: 13px;
+            font-size: 14px;
         }}
         .stDownloadButton button {{
             background: transparent !important;
@@ -438,14 +448,14 @@ def inject_css():
             border-radius: 0 !important;
             box-shadow: none !important;
             color: var(--body);
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 600;
             min-height: 34px;
         }}
         .plain-toggle [data-testid="stExpander"] summary p,
         .st-key-compare-toggle [data-testid="stExpander"] summary p {{
             color: var(--body);
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 600;
             margin: 0;
         }}
@@ -454,52 +464,44 @@ def inject_css():
             border-radius: 0 !important;
         }}
         .st-key-story-section-07 {{
-            margin-top: 64px;
-            scroll-margin-top: 88px;
+            margin-top: 0;
+        }}
+        .st-key-story-section-07 .st-key-data-footer {{
+            margin: 64px 0 0 !important;
         }}
         .closing-block {{
             margin: 0 auto;
             max-width: 820px;
-            scroll-margin-top: 88px;
             text-align: center;
         }}
-        .closing-headline, .closing-promise {{
-            font-family: var(--font-serif) !important;
-            font-size: 44px;
+        .closing-headline {{
+            font-size: 36px;
             font-weight: 700;
-            letter-spacing: -.01em;
-            line-height: 1.15;
-            margin: 14px 0 0;
+            letter-spacing: -.02em;
+            line-height: 1.25;
+            margin: 16px 0 0;
+            padding: 0;
         }}
         .closing-headline {{
             color: var(--ink);
         }}
-        .closing-promise {{
-            color: var(--accent);
-            margin-top: 4px;
-        }}
         .closing-message {{
             color: var(--body);
-            font-size: 16px;
-            line-height: 1.55;
-            margin: 20px auto 0;
-            max-width: 820px;
+            font-size: 18px;
+            line-height: 1.65;
+            margin: 24px auto 32px;
+            max-width: 760px;
             text-align: center;
         }}
         .closing-actions {{
-            margin-top: 24px;
+            margin-top: 32px;
         }}
         .closing-actions a, .closing-actions button {{
             border-radius: 12px;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 600;
             height: 52px;
             min-height: 52px;
-        }}
-        .st-key-story-section-07 [data-testid="stHorizontalBlock"] > div:first-child [data-testid="stLinkButton"] a {{
-            background: var(--accent);
-            border-color: var(--accent);
-            color: var(--card) !important;
         }}
         .st-key-story-section-07 [data-testid="stLinkButton"] a {{
             background: var(--card);
@@ -512,15 +514,15 @@ def inject_css():
         }}
         .closing-note, .data-sources {{
             color: var(--muted);
-            font-size: 13px;
-            line-height: 1.45;
-            margin: 16px 0 0;
+            font-size: 14px;
+            line-height: 1.6;
+            margin: 20px 0 0;
         }}
         .closing-note {{
             text-align: center;
         }}
         .st-key-data-footer {{
-            margin: 28px auto 0;
+            margin: 96px auto 48px;
             max-width: 1200px;
         }}
         .data-sources {{
@@ -541,73 +543,23 @@ def inject_css():
             border-radius: 0 !important;
             box-shadow: none !important;
             color: var(--muted);
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 600;
             min-height: 34px;
         }}
         .st-key-data-footer [data-testid="stExpander"] summary p {{
             color: var(--muted);
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 600;
             margin: 0;
         }}
         .st-key-data-footer [data-testid="stMarkdownContainer"] p.data-sources {{
             color: var(--muted);
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 500;
-            line-height: 1.45;
+            line-height: 1.6;
             margin: 0 0 12px;
             max-width: 1200px;
-        }}
-        [data-testid="stDialog"] {{
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            box-shadow: 0 2px 14px rgba(0,0,0,0.05);
-        }}
-        [data-testid="stDialog"] [role="dialog"] > div:first-child,
-        [data-testid="stDialog"] [role="dialog"] > div:first-child p {{
-            color: var(--ink);
-            font-family: var(--font-serif) !important;
-            font-size: 28px !important;
-            font-weight: 700 !important;
-            line-height: 1.2 !important;
-            margin-bottom: 16px !important;
-        }}
-        [data-testid="stDialog"] .dialog-trend,
-        [data-testid="stDialog"] .dialog-message {{
-            color: var(--body);
-            font-size: 16px;
-            line-height: 1.5;
-            margin: 0 0 12px;
-        }}
-        [data-testid="stDialog"] [data-testid="stCaptionContainer"] {{
-            color: var(--muted);
-            font-size: 13px;
-        }}
-        [data-testid="stDialog"] [data-testid="stBaseButton-primary"] {{
-            background: var(--ink) !important;
-            border-color: var(--ink) !important;
-            color: var(--card) !important;
-            width: 100%;
-        }}
-        [data-testid="stDialog"] [data-testid="stBaseButton-primary"] p {{
-            color: var(--card) !important;
-        }}
-        [data-testid="stDialog"] [data-testid="stHorizontalBlock"] > div:first-child
-        [data-testid="stLinkButton"] a {{
-            background: var(--accent) !important;
-            border-color: var(--accent) !important;
-            color: var(--card) !important;
-        }}
-        [data-testid="stDialog"] [data-testid="stLinkButton"] a {{
-            border: 1px solid var(--accent) !important;
-            border-radius: 12px !important;
-            color: var(--accent) !important;
-            min-height: 48px;
-        }}
-        [data-testid="stDialog"] [data-testid="stLinkButton"] a p {{
-            color: inherit !important;
         }}
         .stAlert {{
             background: var(--side-panel) !important;
@@ -615,16 +567,204 @@ def inject_css():
             border-radius: 12px !important;
             color: var(--body);
         }}
+        /* ---------- One type scale for the whole page ----------
+           48 display · 32 section · 18 titles + body · 16 controls · 14 notes · 13 labels.
+           Selectors are strong enough to beat Streamlit's own markdown/widget styles. */
+        .stApp [data-testid="stMarkdownContainer"] h1 {{
+            color: var(--ink) !important;
+            font-size: 48px !important;
+            font-weight: 700 !important;
+            line-height: 1.15 !important;
+        }}
+        .stApp [data-testid="stMarkdownContainer"] h2.story-headline,
+        .stApp [data-testid="stMarkdownContainer"] h2.closing-headline {{
+            color: var(--ink) !important;
+            font-size: 32px !important;
+            font-weight: 700 !important;
+            line-height: 1.25 !important;
+        }}
+        .stApp [data-testid="stMarkdownContainer"] h2.change-summary-heading {{
+            color: var(--muted) !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            line-height: 1.4 !important;
+        }}
+        .stApp [data-testid="stMarkdownContainer"] .hero-dek,
+        .stApp [data-testid="stMarkdownContainer"] .story-dek,
+        .stApp [data-testid="stMarkdownContainer"] .closing-message {{
+            font-size: 18px !important;
+            line-height: 1.65 !important;
+        }}
+        .stApp [data-testid="stMarkdownContainer"] .change-summary-list li {{
+            font-size: 16px !important;
+            line-height: 1.5 !important;
+        }}
+        .hero-eyebrow, .story-eyebrow, .closing-eyebrow,
+        .stApp [data-testid="stMarkdownContainer"] p.hero-eyebrow,
+        .stApp [data-testid="stMarkdownContainer"] p.story-eyebrow,
+        .stApp [data-testid="stMarkdownContainer"] p.closing-eyebrow {{
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            letter-spacing: .1em !important;
+        }}
+        /* Controls: radio, multiselect, checkbox, expanders, tables, buttons */
+        .stApp [data-testid="stWidgetLabel"] p,
+        .stApp [data-testid="stRadio"] label p,
+        .stApp [data-testid="stCheckbox"] label p,
+        .stApp [data-baseweb="select"] *,
+        .stApp [data-testid="stExpander"] summary p,
+        .stApp [data-testid="stLinkButton"] p,
+        .stApp [data-testid="stBaseButton-primary"] p,
+        .stApp [data-testid="stBaseButton-secondary"] p,
+        .stApp .stDownloadButton button p {{
+            color: var(--body);
+            font-size: 16px !important;
+            font-weight: 500 !important;
+            line-height: 1.4 !important;
+        }}
+        .stApp [data-testid="stWidgetLabel"] p,
+        .stApp [data-testid="stCheckbox"] label p {{
+            color: var(--muted) !important;
+            font-size: 14px !important;
+        }}
+        .stApp [data-testid="stTable"] th,
+        .stApp [data-testid="stTable"] td,
+        .stApp .st-key-data-footer [data-testid="stMarkdownContainer"] p,
+        .stApp .st-key-data-footer [data-testid="stMarkdownContainer"] li,
+        .stApp .stAlert p {{
+            color: var(--body) !important;
+            font-size: 16px !important;
+            line-height: 1.6 !important;
+        }}
+        .stApp [data-testid="stCaptionContainer"],
+        .stApp [data-testid="stCaptionContainer"] p,
+        .stApp .st-key-data-footer [data-testid="stMarkdownContainer"] p.data-sources {{
+            color: var(--muted) !important;
+            font-size: 14px !important;
+            line-height: 1.6 !important;
+        }}
+
+        /* ---------- Motion ---------- */
+        @keyframes rise {{
+            from {{ opacity: 0; transform: translateY(28px); }}
+            to {{ opacity: 1; transform: none; }}
+        }}
+        @keyframes drift-a {{
+            0%, 100% {{ transform: translate(0, 0) scale(1); }}
+            50% {{ transform: translate(6vw, 8vh) scale(1.12); }}
+        }}
+        @keyframes drift-b {{
+            0%, 100% {{ transform: translate(0, 0) scale(1); }}
+            50% {{ transform: translate(-7vw, -6vh) scale(.9); }}
+        }}
+        @keyframes bob {{
+            0%, 100% {{ transform: translateY(0); }}
+            50% {{ transform: translateY(-10px); }}
+        }}
+        .ambient {{
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            position: fixed;
+            z-index: 0;
+        }}
+        .ambient span {{
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: .55;
+            position: absolute;
+        }}
+        .ambient .a1 {{
+            animation: drift-a 26s ease-in-out infinite;
+            background: var(--range-95);
+            height: 46vmax; left: -12vmax; top: -10vmax; width: 46vmax;
+        }}
+        .ambient .a2 {{
+            animation: drift-b 32s ease-in-out infinite;
+            background: #E4EAF6;
+            bottom: -16vmax; height: 50vmax; right: -14vmax; width: 50vmax;
+        }}
+        .ambient .a3 {{
+            animation: drift-a 38s ease-in-out infinite reverse;
+            background: #F3E7D3;
+            height: 26vmax; left: 55%; top: 35%; width: 26vmax;
+        }}
+        /* little floating dots that drift through the page */
+        .ambient i {{
+            animation: bob 7s ease-in-out infinite;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: .14;
+            position: absolute;
+        }}
+        .ambient i:nth-of-type(1) {{ height: 10px; left: 8%; top: 22%; width: 10px; }}
+        .ambient i:nth-of-type(2) {{ animation-delay: -2s; height: 6px; left: 88%; top: 18%; width: 6px; }}
+        .ambient i:nth-of-type(3) {{ animation-delay: -4s; height: 14px; left: 92%; top: 64%; width: 14px; opacity: .1; }}
+        .ambient i:nth-of-type(4) {{ animation-delay: -1s; background: var(--compare-2); height: 8px; left: 4%; top: 74%; width: 8px; }}
+        .ambient i:nth-of-type(5) {{ animation-delay: -5s; background: var(--compare-3); height: 7px; left: 48%; top: 90%; width: 7px; }}
+        .stMain, [data-testid="stMainBlockContainer"] {{
+            position: relative;
+            z-index: 1;
+        }}
+        .stApp {{
+            background: var(--background);
+        }}
+        .stMain {{
+            background: transparent !important;
+            scroll-behavior: smooth;
+            scroll-padding-top: 56px;
+            scroll-snap-type: y proximity;
+        }}
+        .st-key-hero, [class*="st-key-story-section-"] {{
+            scroll-snap-align: start;
+        }}
+        /* First screen: pieces float in one after another */
+        .hero-eyebrow {{ animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }}
+        .hero-heading h1 {{ animation: rise .8s .08s cubic-bezier(.2,.7,.2,1) both; }}
+        .hero-dek {{ animation: rise .8s .16s cubic-bezier(.2,.7,.2,1) both; }}
+        .st-key-hero [data-testid="stTextInput"] {{ animation: rise .8s .24s cubic-bezier(.2,.7,.2,1) both; }}
+        .hero-stat {{ animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }}
+        .hero-stat:nth-child(1) {{ animation-delay: .05s; }}
+        .hero-stat:nth-child(2) {{ animation-delay: .15s; }}
+        .hero-stat:nth-child(3) {{ animation-delay: .25s; }}
+        .change-summary-list li {{ animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }}
+        .change-summary-list li:nth-child(1) {{ animation-delay: .35s; }}
+        .change-summary-list li:nth-child(2) {{ animation-delay: .45s; }}
+        .change-summary-list li:nth-child(3) {{ animation-delay: .55s; }}
+        .hero-stats, .change-summary-list li {{
+            transition: transform .3s ease, box-shadow .3s ease;
+        }}
+        .hero-stats:hover {{
+            box-shadow: 0 14px 40px rgba(20,20,20,0.07);
+            transform: translateY(-2px);
+        }}
+        /* Later screens: header and chart card float up as they scroll in */
+        @supports (animation-timeline: view()) {{
+            .story-header, [class*="st-key-chart-card-"], .closing-block,
+            .st-key-closing-actions {{
+                animation: rise linear both;
+                animation-range: entry 0% entry 70%;
+                animation-timeline: view();
+            }}
+        }}
+        @media (prefers-reduced-motion: reduce) {{
+            *, *::before, *::after {{
+                animation: none !important;
+                scroll-behavior: auto !important;
+                transition: none !important;
+            }}
+        }}
         @media (max-width: 800px) {{
             .block-container, .stMainBlockContainer {{
                 padding-left: 20px !important;
                 padding-right: 20px !important;
             }}
-            .hero-heading h1 {{
-                font-size: 46px;
+            .stApp [data-testid="stMarkdownContainer"] h1 {{
+                font-size: 36px !important;
             }}
-            .story-headline {{
-                font-size: 34px;
+            .stApp [data-testid="stMarkdownContainer"] h2.story-headline,
+            .stApp [data-testid="stMarkdownContainer"] h2.closing-headline {{
+                font-size: 26px !important;
             }}
             .hero-stat {{
                 padding: 0 12px;
@@ -632,13 +772,17 @@ def inject_css():
             .hero-stat-value {{
                 font-size: 32px;
             }}
-            .closing-headline, .closing-promise {{
-                font-size: 34px;
-            }}
         }}
         @media (max-width: 650px) {{
+            .change-summary-list {{
+                grid-template-columns: 1fr;
+            }}
+            .hero-stat {{
+                display: block;
+            }}
             .hero-stats {{
                 grid-template-columns: 1fr;
+                grid-template-rows: none;
                 gap: 16px;
             }}
             .hero-stat, .hero-stat:first-child, .hero-stat:last-child {{
@@ -721,37 +865,12 @@ def render_story_header(number, question, headline, dek):
     )
 
 
-def render_side_panel(reading, takeaway, key_phrase):
-    if key_phrase and key_phrase in takeaway:
-        before, after = takeaway.split(key_phrase, 1)
-        takeaway_markup = (
-            f"{escape(before)}<strong>{escape(key_phrase)}</strong>{escape(after)}"
-        )
-    else:
-        takeaway_markup = escape(takeaway)
-    reading_markup = "<br>".join(escape(line) for line in reading.splitlines())
-    st.markdown(
-        '<aside class="reading-panel">'
-        '<h3 class="reading-title">Reading the chart</h3>'
-        f'<p class="reading-copy">{reading_markup}</p>'
-        '<div class="takeaway-card">'
-        '<p class="takeaway-eyebrow">TAKEAWAY</p>'
-        f'<p class="takeaway-copy">{takeaway_markup}</p>'
-        "</div>"
-        "</aside>",
-        unsafe_allow_html=True,
-    )
-
-
 def render_story_section(
     number,
     question,
     headline,
     dek,
     chart_title,
-    reading,
-    takeaway,
-    key_phrase,
     draw_chart,
     after_chart=None,
 ):
@@ -759,18 +878,14 @@ def render_story_section(
     card_key = f"chart-card-{number:02d}"
     with st.container(key=section_key):
         render_story_header(number, question, headline, dek)
-        chart_column, panel_column = st.columns([1.75, 1], gap="large")
-        with chart_column:
-            with st.container(key=card_key):
-                st.markdown(
-                    f'<h3 class="chart-card-title">{escape(chart_title)}</h3>',
-                    unsafe_allow_html=True,
-                )
-                draw_chart()
-            if after_chart is not None:
-                after_chart()
-        with panel_column:
-            render_side_panel(reading, takeaway, key_phrase)
+        with st.container(key=card_key):
+            st.markdown(
+                f'<div class="chart-card-title">{escape(chart_title)}</div>',
+                unsafe_allow_html=True,
+            )
+            draw_chart()
+        if after_chart is not None:
+            after_chart()
 
 
 def resolve_state(entry):
@@ -853,27 +968,31 @@ def changes_between_weeks(weekly, latest, previous):
     return changes
 
 
-def week_change_text(state, weekly, latest, previous):
-    if latest is None or previous is None:
-        return f"{state}: a week-to-week change is not available."
-    current_row = weekly.get(latest, {}).get(state)
-    earlier_row = weekly.get(previous, {}).get(state)
-    current = value_or_none(current_row, "value") if current_row else None
-    earlier = value_or_none(earlier_row, "value") if earlier_row else None
-    if current is None or earlier is None:
-        return f"{state}: a week-to-week change is not available; missing data is not zero."
+SMALL_COUNT = 20
+
+
+def place_name(state):
+    return "Washington, D.C." if state == "District of Columbia" else state
+
+
+def week_label(day):
+    return f"the week ending {day:%b} {day.day}"
+
+
+def describe_change(earlier, current):
+    """Week-over-week change as (arrow, text). Small counts get a plain count,
+    because a jump like 5 -> 16 reads as a misleading "+220%"."""
+    if earlier is None or current is None:
+        return "", "Not reported"
     difference = current - earlier
-    direction = "rose" if difference > 0 else "fell" if difference < 0 else "stayed level"
-    if earlier > 0:
-        return (
-            f"{state}: admissions {direction} by {abs(difference):,.0f} "
-            f"({abs(difference / earlier * 100):.0f}%) from "
-            f"{earlier:,.0f} to {current:,.0f}."
-        )
-    return (
-        f"{state}: admissions {direction} from {earlier:,.0f} "
-        f"to {current:,.0f}; a percentage change is not available."
-    )
+    if difference == 0:
+        return "→", "No change"
+    arrow = "↑" if difference > 0 else "↓" if difference < 0 else "→"
+    sign = "+" if difference > 0 else "−" if difference < 0 else ""
+    if earlier < SMALL_COUNT:
+        noun = "admission" if abs(difference) == 1 else "admissions"
+        return arrow, f"{sign}{abs(difference):,.0f} {noun}"
+    return arrow, f"{sign}{abs(difference) / earlier * 100:.0f}%"
 
 
 def render_hero(admissions, weekly, latest, previous, state):
@@ -885,24 +1004,22 @@ def render_hero(admissions, weekly, latest, previous, state):
     previous_value = (
         value_or_none(previous_row, "value") if previous_row else None
     )
-    change = None
-    if state_value is not None and previous_value is not None:
-        change = (state_value - previous_value) / previous_value * 100 if previous_value else None
-
-    if change is not None:
-        arrow = "↑" if change > 0 else "↓" if change < 0 else "→"
-        change_text = f"{arrow} {'+' if change > 0 else '−' if change < 0 else ''}{abs(change):.0f}%"
-    else:
-        change_text = "Not reported"
+    arrow, change_text = describe_change(previous_value, state_value)
+    change_note = None
+    if change_text.endswith(("admission", "admissions")):
+        change_text, unit = change_text.split(" ", 1)
+        change_note = f"{unit} vs. last week"
+    change_text = f"{arrow} {change_text}".strip()
 
     latest_label = latest.strftime("%b %-d") if latest else "not available"
     stats = (
-        ("National admissions this week", national_value, False),
-        (f"{state} admissions this week", state_value, False),
-        (f"{state} change from last week", change_text, True),
+        ("U.S. flu admissions this week", national_value, False),
+        (f"{place_name(state)} flu admissions this week", state_value, False),
+        (f"{place_name(state)} change from last week", change_text, True),
     )
     stat_html = []
     for label, value, is_change in stats:
+        note = (change_note if is_change and change_note else f"Week ending {latest_label}")
         display_value = (
             value if is_change else format_count(value) if value is not None else "Not reported"
         )
@@ -911,97 +1028,75 @@ def render_hero(admissions, weekly, latest, previous, state):
             f'<article class="{class_name}">'
             f'<div class="hero-stat-label">{escape(label)}</div>'
             f'<div class="hero-stat-value">{escape(str(display_value))}</div>'
-            f'<div class="hero-stat-date">Week ending {escape(latest_label)}</div>'
+            f'<div class="hero-stat-date">{escape(note)}</div>'
             "</article>"
-        )
-
-    if state_value is None or previous_value is None:
-        summary = f"Weekly flu hospitalizations are not available for {state}."
-    elif previous_value == 0:
-        summary = (
-            f"Flu hospitalizations in {state} changed from "
-            f"{format_count(previous_value)} to {format_count(state_value)} this week."
-        )
-    else:
-        difference = state_value - previous_value
-        verb = "rose" if difference > 0 else "fell" if difference < 0 else "stayed level"
-        summary = (
-            f"Flu hospitalizations in {state} {verb} "
-            f"{abs(difference / previous_value * 100):.0f}% this week, from "
-            f"{format_count(previous_value)} to {format_count(state_value)}."
         )
 
     st.markdown(
         '<div class="hero-stats" aria-label="Weekly flu statistics">'
         + "".join(stat_html)
-        + "</div>"
-        + f'<p class="hero-summary">{escape(summary)}</p>',
+        + "</div>",
         unsafe_allow_html=True,
     )
 
 
+def short_change(earlier, current):
+    if earlier is None or current is None:
+        return "not reported"
+    _, change = describe_change(earlier, current)
+    return f"{earlier:,.0f} → {current:,.0f} ({change.replace('No change', 'no change')})"
+
+
 def render_changed_box(state, admissions, weekly, latest, previous):
-    if latest is None or previous is None:
-        changed_markup = (
-            '<h2 class="change-summary-heading">What changed this week</h2>'
-            '<p class="change-summary-copy">There is not enough recent state data to compare weeks.</p>'
-        )
-        with st.container(key="change-summary"):
-            st.markdown(changed_markup, unsafe_allow_html=True)
-        return
-
-    current_rows = weekly.get(latest, {})
-    previous_rows = weekly.get(previous, {})
-    increases = []
-    for name in STATE_SET:
-        current_row = current_rows.get(name)
-        earlier_row = previous_rows.get(name)
-        current = value_or_none(current_row, "value") if current_row else None
-        earlier = value_or_none(earlier_row, "value") if earlier_row else None
-        if current is not None and earlier is not None and current > earlier:
-            increases.append((current - earlier, name, earlier, current))
-    increases.sort(reverse=True)
-
-    current_national = national_total(admissions, latest)
-    previous_national = national_total(admissions, previous)
-    if increases:
-        _, biggest_state, earlier, current = increases[0]
-        increase_text = (
-            f"{biggest_state} had the biggest increase: "
-            f"{current - earlier:,.0f} more admissions"
-        )
-        if earlier > 0:
-            increase_text += f" ({(current - earlier) / earlier * 100:.0f}%)."
-        else:
-            increase_text += " (percentage unavailable because the earlier value was zero)."
-    else:
-        increase_text = "No state with two reported weeks showed an increase."
-
-    national_text = "National change: not available; missing state values are not counted as zero."
-    if current_national is not None and previous_national is not None:
-        difference = current_national - previous_national
-        if previous_national > 0:
-            national_text = (
-                f"National admissions {('rose' if difference > 0 else 'fell' if difference < 0 else 'stayed level')} "
-                f"{abs(difference):,.0f} ({abs(difference / previous_national * 100):.0f}%) "
-                f"to {current_national:,.0f}."
-            )
-        else:
-            national_text = (
-                f"National admissions changed from {previous_national:,.0f} "
-                f"to {current_national:,.0f}; percentage change is unavailable."
-            )
-
-    bullets = (
-        increase_text,
-        week_change_text(state, weekly, latest, previous),
-        national_text,
-    )
-    list_markup = "".join(f"<li>{escape(item)}</li>" for item in bullets)
     with st.container(key="change-summary"):
+        heading = '<h2 class="change-summary-heading">Weekly admissions: last week → this week</h2>'
+        if latest is None or previous is None:
+            st.markdown(
+                heading + '<p class="hero-dek">Not enough data to compare weeks.</p>',
+                unsafe_allow_html=True,
+            )
+            return
+
+        current_rows = weekly.get(latest, {})
+        previous_rows = weekly.get(previous, {})
+        increases = []
+        for name in STATE_SET:
+            current_row = current_rows.get(name)
+            earlier_row = previous_rows.get(name)
+            current = value_or_none(current_row, "value") if current_row else None
+            earlier = value_or_none(earlier_row, "value") if earlier_row else None
+            if current is not None and earlier is not None and current > earlier:
+                increases.append((current - earlier, name, earlier, current))
+        increases.sort(reverse=True)
+
+        def state_value(rows, name):
+            row = rows.get(name)
+            return value_or_none(row, "value") if row else None
+
+        bullets = []
+        if increases:
+            _, biggest_state, earlier, current = increases[0]
+            bullets.append((f"Biggest rise: {biggest_state}", short_change(earlier, current)))
+        bullets.append(
+            (
+                state,
+                short_change(state_value(previous_rows, state), state_value(current_rows, state)),
+            )
+        )
+        bullets.append(
+            (
+                "United States",
+                short_change(
+                    national_total(admissions, previous), national_total(admissions, latest)
+                ),
+            )
+        )
+        list_markup = "".join(
+            f"<li><strong>{escape(label)}</strong>{escape(value)}</li>"
+            for label, value in bullets
+        )
         st.markdown(
-            '<h2 class="change-summary-heading">What changed this week</h2>'
-            f'<ul class="change-summary-list">{list_markup}</ul>',
+            heading + f'<ul class="change-summary-list">{list_markup}</ul>',
             unsafe_allow_html=True,
         )
 
@@ -1011,7 +1106,7 @@ def color_with_alpha(color, alpha):
     return f"rgba({channels[0]},{channels[1]},{channels[2]},{alpha})"
 
 
-def style_fig(fig, height=400):
+def style_fig(fig, height=340):
     fig.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
@@ -1032,7 +1127,7 @@ def style_fig(fig, height=400):
         showline=True,
         zeroline=False,
         tickfont={"family": PLOTLY_FONT, "size": 13, "color": THEME["muted"]},
-        title_font={"family": PLOTLY_FONT, "size": 12, "color": THEME["muted"]},
+        title_font={"family": PLOTLY_FONT, "size": 13, "color": THEME["muted"]},
     )
     fig.update_yaxes(
         showgrid=True,
@@ -1042,7 +1137,7 @@ def style_fig(fig, height=400):
         showline=False,
         tickformat=",",
         tickfont={"family": PLOTLY_FONT, "size": 13, "color": THEME["muted"]},
-        title_font={"family": PLOTLY_FONT, "size": 12, "color": THEME["muted"]},
+        title_font={"family": PLOTLY_FONT, "size": 13, "color": THEME["muted"]},
     )
     if fig.layout.yaxis.type != "log":
         fig.update_yaxes(rangemode="tozero")
@@ -1061,12 +1156,19 @@ def map_figure(weekly, dates, metric, chosen_state, selected_date):
         date_index = dates.index(day)
         previous = dates[date_index - 1] if date_index else None
         current_rows = weekly.get(day, {})
+        previous_rows = weekly.get(previous, {}) if previous else {}
         changes = changes_between_weeks(weekly, day, previous)
         rows = []
         for state, row in current_rows.items():
             rate = value_or_none(row, "weekly_rate")
             admissions = value_or_none(row, "value")
+            earlier_row = previous_rows.get(state)
+            earlier = value_or_none(earlier_row, "value") if earlier_row else None
             change = changes.get(state)
+            if change is not None:
+                # Cap the color so a few tiny-count states (4 -> 16 = +300%)
+                # don't wash out everyone else; the hover keeps the real counts.
+                change = max(-100, min(100, change))
             plotted_value = change if metric == "change" else rate
             code = CODE_BY_STATE.get(state)
             if plotted_value is None or not code:
@@ -1078,6 +1180,11 @@ def map_figure(weekly, dates, metric, chosen_state, selected_date):
                     "rate": rate,
                     "admissions": admissions,
                     "change": change,
+                    "change_text": (
+                        "not available"
+                        if earlier is None or admissions is None
+                        else short_change(earlier, admissions)
+                    ),
                     "value": plotted_value,
                 }
             )
@@ -1091,14 +1198,14 @@ def map_figure(weekly, dates, metric, chosen_state, selected_date):
             [0, THEME["map_low"]],
             [1, THEME["accent"]],
         ]
-        color_title = "Change (%)" if metric == "change" else "Admissions per 100,000"
+        color_title = "Change vs.<br>last week" if metric == "change" else "Admissions<br>per 100,000"
         customdata = [
             [
                 row["state"],
                 day.strftime("%b %-d"),
                 format_count(row["admissions"]),
                 format_rate(row["rate"]),
-                "not available" if row["change"] is None else f"{row['change']:.1f}%",
+                row["change_text"],
             ]
             for row in map_rows
         ]
@@ -1114,6 +1221,7 @@ def map_figure(weekly, dates, metric, chosen_state, selected_date):
                 "thickness": 12,
                 "len": 0.55,
                 "y": 0.5,
+                "ticksuffix": "%" if metric == "change" else "",
                 "title": {
                     "text": color_title,
                     "font": {
@@ -1134,7 +1242,7 @@ def map_figure(weekly, dates, metric, chosen_state, selected_date):
                 "<b>%{customdata[0]}</b><br>Week ending %{customdata[1]}<br>"
                 "Admissions: %{customdata[2]}<br>"
                 "Rate: %{customdata[3]} per 100,000<br>"
-                "Change: %{customdata[4]}<extra></extra>"
+                "Vs. last week: %{customdata[4]}<extra></extra>"
             ),
             name=color_title,
         )
@@ -1148,7 +1256,7 @@ def map_figure(weekly, dates, metric, chosen_state, selected_date):
         for row in values_for(day)
     ]
     if metric == "change":
-        scale_max = max((abs(value) for value in all_values), default=1) or 1
+        scale_max = min(100, max((abs(value) for value in all_values), default=1) or 1)
         scale_min = -scale_max
     else:
         scale_min = 0
@@ -1193,7 +1301,7 @@ def map_figure(weekly, dates, metric, chosen_state, selected_date):
                 "bgcolor": "rgba(0,0,0,0)",
                 "font": {
                     "family": PLOTLY_FONT,
-                    "size": 11,
+                    "size": 13,
                     "color": THEME["muted"],
                 },
                 "buttons": [
@@ -1222,7 +1330,7 @@ def map_figure(weekly, dates, metric, chosen_state, selected_date):
                     "prefix": "Week ending ",
                     "font": {
                         "family": PLOTLY_FONT,
-                        "size": 11,
+                        "size": 13,
                         "color": THEME["muted"],
                     },
                 },
@@ -1233,7 +1341,7 @@ def map_figure(weekly, dates, metric, chosen_state, selected_date):
                 "bordercolor": THEME["border"],
                 "font": {
                     "family": PLOTLY_FONT,
-                    "size": 10,
+                    "size": 12,
                     "color": THEME["muted"],
                 },
                 "steps": [
@@ -1266,8 +1374,8 @@ def map_figure(weekly, dates, metric, chosen_state, selected_date):
         showlakes=True,
         lakecolor=THEME["background"],
     )
-    style_fig(fig, height=400)
-    fig.update_layout(margin={"l": 24, "r": 24, "t": 16, "b": 104})
+    style_fig(fig, height=380)
+    fig.update_layout(margin={"l": 24, "r": 24, "t": 8, "b": 96})
     return fig
 
 
@@ -1286,59 +1394,49 @@ def render_where_flu(weekly, latest, state):
     selected_rate = value_or_none(state_row, "weekly_rate") if state_row else None
     if ranked:
         headline = "Flu is highest in " + ", ".join(name for name, _ in ranked[:3]) + "."
-        dek = f"Weekly hospital admissions per 100,000 people, through {latest:%b %-d}." if latest else "Current weekly rates are not available."
     else:
-        headline = "Current state rates are not available."
-        dek = f"Weekly hospital admissions per 100,000 people for {state}."
-    takeaway = (
-        f"{state} is at {selected_rate:.1f} admissions per 100,000 people."
+        headline = "State rates are not available yet."
+    dek = (
+        f"{state}: {selected_rate:.1f} admissions per 100,000 people."
         if selected_rate is not None
-        else f"A current admission rate is not reported for {state}."
+        else f"No current rate for {state}."
     )
     with st.container(key="story-section-01"):
         render_story_header(
             1, "Where is flu right now?", headline, dek
         )
-        left, right = st.columns([1.75, 1], gap="large")
-        with left:
-            with st.container(key="chart-card-01"):
-                st.markdown('<div class="chart-card-title">Weekly flu rates by state</div>', unsafe_allow_html=True)
-                if latest is None:
-                    st.info("Run `python get_flu_data.py` to prepare state flu data.")
-                else:
-                    current_year = season_start_year(latest)
-                    season_dates = [
-                        day
-                        for day in sorted(weekly)
-                        if season_start_year(day) == current_year and day <= latest
-                    ]
-                    if not season_dates:
-                        season_dates = [latest]
-                    with st.container(key="map-controls"):
-                        metric = st.radio(
-                            "Map view",
-                            ("Admissions per 100,000", "Change from last week (%)"),
-                            horizontal=True,
-                            label_visibility="collapsed",
-                            key="map_metric",
-                        )
-                    fig = map_figure(
-                        weekly,
-                        season_dates,
-                        "change" if metric.startswith("Change") else "rate",
-                        state,
-                        latest,
+        with st.container(key="chart-card-01"):
+            st.markdown('<div class="chart-card-title">Weekly flu rates by state</div>', unsafe_allow_html=True)
+            if latest is None:
+                st.info("No state data yet. Run `python get_flu_data.py`.")
+            else:
+                current_year = season_start_year(latest)
+                season_dates = [
+                    day
+                    for day in sorted(weekly)
+                    if season_start_year(day) == current_year and day <= latest
+                ]
+                if not season_dates:
+                    season_dates = [latest]
+                with st.container(key="map-controls"):
+                    metric = st.radio(
+                        "Map view",
+                        ("Admissions per 100,000", "Change from last week (%)"),
+                        horizontal=True,
+                        label_visibility="collapsed",
+                        key="map_metric",
                     )
-                    if fig is None:
-                        st.info("No state values are available to draw this map.")
-                    else:
-                        st.plotly_chart(fig, config={"displayModeBar": False, "responsive": True})
-        with right:
-            render_side_panel(
-                "Darker crimson means a higher admission rate. The selected state is outlined; use the toggle to see weekly change.",
-                takeaway,
-                f"{selected_rate:.1f}" if selected_rate is not None else state,
-            )
+                fig = map_figure(
+                    weekly,
+                    season_dates,
+                    "change" if metric.startswith("Change") else "rate",
+                    state,
+                    latest,
+                )
+                if fig is None:
+                    st.info("No map data yet.")
+                else:
+                    st.plotly_chart(fig, config={"displayModeBar": False, "responsive": True})
 
 
 def render_compare(admissions, weekly, latest, state):
@@ -1362,128 +1460,78 @@ def render_compare(admissions, weekly, latest, state):
     )
     chosen_row = next((row for row in all_rows if row[0] == state), None)
     chosen_rate = chosen_row[1] if chosen_row else None
-    state_abbreviation = CODE_BY_STATE.get(state, state[:2].upper())
     if chosen_rate is None or chosen_position is None:
-        headline = f"A current admission rate is not reported for {state}."
-        dek = "All available state and district rates are ranked for comparison."
-        key_phrase = state
-        takeaway = f"{state} does not have a reported rate for the latest week."
+        headline = f"No current rate for {state}."
     else:
         headline = (
-            f"{state} ranks {ordinal_rank(chosen_position)} of {len(STATE_SET)} "
-            f"at {chosen_rate:.1f} per 100,000."
+            f"{state} ranks {ordinal_rank(chosen_position)} of {len(STATE_SET)}."
         )
-        dek = "Admissions per 100,000 people; all states and Washington, D.C., ranked highest to lowest."
-        key_phrase = f"{ordinal_rank(chosen_position)} of {len(STATE_SET)}"
-        takeaway = (
-            f"{state} is {ordinal_rank(chosen_position)} with "
-            f"{chosen_rate:.1f} admissions per 100,000."
-        )
+    dek = "Admissions per 100,000 people, highest to lowest."
     with st.container(key="story-section-02"):
         render_story_header(
             2, "How does my state compare?", headline, dek
         )
-        left, right = st.columns([1.75, 1], gap="large")
-        with left:
-            with st.container(key="chart-card-02"):
-                st.markdown('<div class="chart-card-title">State admission rates</div>', unsafe_allow_html=True)
-                if latest is None:
-                    st.info("No state rates are available for the latest week.")
-                else:
-                    top_three = ", ".join(
-                        f"{name} {rate:.1f}" for name, rate, _ in ranking[:3]
+        with st.container(key="chart-card-02"):
+            st.markdown('<div class="chart-card-title">State admission rates</div>', unsafe_allow_html=True)
+            if latest is None:
+                st.info("No state rates yet.")
+            else:
+                top_three = ", ".join(name for name, _, _ in ranking[:3])
+                latest_total = national_total(admissions, latest)
+                state_codes = [CODE_BY_STATE[name] for name, _, _ in ordered_rows]
+                fig = go.Figure(
+                    go.Bar(
+                        x=state_codes,
+                        y=[rate for _, rate, _ in ordered_rows],
+                        marker_color=[
+                            THEME["accent"] if name == state else THEME["past_seasons"]
+                            for name, _, _ in ordered_rows
+                        ],
+                        customdata=[
+                            [name, format_rate(rate), format_count(count)]
+                            for name, rate, count in ordered_rows
+                        ],
+                        hovertemplate=(
+                            "<b>%{customdata[0]}</b><br>Rate: %{customdata[1]} per 100,000"
+                            "<br>Admissions: %{customdata[2]}<extra></extra>"
+                        ),
                     )
-                    latest_total = national_total(admissions, latest)
-                    top_three_names = {name for name, _, _ in ranking[:3]}
-                    labels = []
-                    for name, rate, _ in ordered_rows:
-                        if name == state and rate is not None and chosen_position is not None:
-                            labels.append("")
-                        elif name in top_three_names and rate is not None:
-                            labels.append(f"{rate:.1f}")
-                        else:
-                            labels.append("")
-                    state_codes = [CODE_BY_STATE[name] for name, _, _ in ordered_rows]
-                    fig = go.Figure(
-                        go.Bar(
-                            x=state_codes,
-                            y=[rate for _, rate, _ in ordered_rows],
-                            marker_color=[
-                                THEME["accent"] if name == state else THEME["past_seasons"]
-                                for name, _, _ in ordered_rows
-                            ],
-                            text=labels,
-                            textposition="outside",
-                            textfont={"family": PLOTLY_FONT, "size": 10, "color": THEME["ink"]},
-                            cliponaxis=False,
-                            customdata=[
-                                [name, format_rate(rate), format_count(count)]
-                                for name, rate, count in ordered_rows
-                            ],
-                            hovertemplate=(
-                                "<b>%{customdata[0]}</b><br>Rate: %{customdata[1]} per 100,000"
-                                "<br>Admissions: %{customdata[2]}<extra></extra>"
-                            ),
-                        )
-                    )
-                    if chosen_rate is not None and chosen_position is not None:
-                        fig.add_annotation(
-                            x=state_abbreviation,
-                            y=chosen_rate,
-                            text=(
-                                f"{state_abbreviation}: {chosen_rate:.1f}, "
-                                f"{ordinal_rank(chosen_position)} of {len(STATE_SET)}"
-                            ),
-                            showarrow=False,
-                            yshift=12,
-                            xanchor="center",
-                            font={
-                                "family": PLOTLY_FONT,
-                                "size": 10,
-                                "color": THEME["ink"],
-                            },
-                        )
-                    fig.update_layout(
-                        showlegend=False,
-                        xaxis={
-                            "type": "category",
-                            "categoryorder": "array",
-                            "categoryarray": state_codes,
-                            "tickmode": "array",
-                            "tickvals": state_codes,
-                            "ticktext": state_codes,
-                            "tickfont": {"size": 9},
-                            "showgrid": False,
-                        },
-                    )
-                    max_rate = max((rate for _, rate, _ in ranking), default=1) or 1
-                    fig.update_xaxes(showgrid=False, zeroline=False, title_text="")
-                    fig.update_yaxes(
-                        title_text="",
-                        range=[0, max_rate * 1.4],
-                        showgrid=True,
-                        zeroline=False,
-                    )
-                    style_fig(fig)
-                    fig.update_xaxes(
-                        tickangle=-90,
-                        tickfont={
-                            "family": PLOTLY_FONT,
-                            "size": 9,
-                            "color": THEME["muted"],
-                        },
-                    )
-                    st.plotly_chart(fig, config={"displayModeBar": False, "responsive": True})
-                    st.caption(
-                        f"Highest: {top_three} · National total: "
-                        f"{format_count(latest_total)} admissions."
-                    )
-        with right:
-            render_side_panel(
-                "Each bar is one state or district, sorted by rate. Crimson marks your state; the top three and your rank are labeled.",
-                takeaway,
-                key_phrase,
-            )
+                )
+                fig.update_layout(
+                    showlegend=False,
+                    xaxis={
+                        "type": "category",
+                        "categoryorder": "array",
+                        "categoryarray": state_codes,
+                        "tickmode": "array",
+                        "tickvals": state_codes,
+                        "ticktext": state_codes,
+                        "tickfont": {"size": 9},
+                        "showgrid": False,
+                    },
+                )
+                max_rate = max((rate for _, rate, _ in ranking), default=1) or 1
+                fig.update_xaxes(showgrid=False, zeroline=False, title_text="")
+                fig.update_yaxes(
+                    title_text="",
+                    range=[0, max_rate * 1.1],
+                    showgrid=True,
+                    zeroline=False,
+                )
+                style_fig(fig)
+                fig.update_xaxes(
+                    tickangle=-90,
+                    tickfont={
+                        "family": PLOTLY_FONT,
+                        "size": 9,
+                        "color": THEME["muted"],
+                    },
+                )
+                st.plotly_chart(fig, config={"displayModeBar": False, "responsive": True})
+                st.caption(
+                    f"Highest: {top_three}. Hover over a bar to see its rate. "
+                    f"National total: {format_count(latest_total)} admissions."
+                )
 
 
 def state_season_series(rows, state, start_year):
@@ -1503,14 +1551,15 @@ def seasonal_headline(rows, state, current_year):
     current_valid = [
         (week, value) for week, value in current_series if value is not None
     ]
+    place = place_name(state)
     if not current_valid:
-        return (
-            f"No current-season admissions are available for {state}.",
-            "There are no current-season values to compare.",
-            f"No current admissions are reported for {state}.",
-            state,
-        )
+        return f"No current-season data for {place}.", "Gray lines are past seasons, labeled by year."
     current_week, current_value = current_valid[-1]
+    current_day = date(current_year, 10, 1) + timedelta(days=(current_week - 1) * 7)
+    for row in state_rows(rows, state):
+        day = parse_date(row["date"])
+        if season_start_year(day) == current_year and week_of_season(day, current_year) == current_week:
+            current_day = day
     past_values = []
     for start_year in PAST_SEASONS:
         if start_year >= current_year:
@@ -1518,39 +1567,38 @@ def seasonal_headline(rows, state, current_year):
         match = dict(state_season_series(rows, state, start_year)).get(current_week)
         if match is not None:
             past_values.append(match)
-    if not past_values:
-        sentence = (
-            f"{state} reported {current_value:,.0f} admissions in season week "
-            f"{current_week}; there are no comparable past-season values."
+    usual = statistics.median(past_values) if past_values else 0
+    total = (
+        f"{place} had {current_value:,.0f} flu admissions in {week_label(current_day)}"
+    )
+    if usual >= SMALL_COUNT:
+        headline = (
+            f"{place} has {current_value / usual:.1f}× its usual weekly flu admissions."
         )
-        return sentence, "The chart compares the current season with available earlier seasons.", sentence, format_count(current_value)
-    usual = statistics.median(past_values)
-    if usual > 0:
-        ratio = current_value / usual
-        headline = f"{state} is running {ratio:.1f} times its usual level for this week."
-        takeaway = (
-            f"{state} has {current_value:,.0f} admissions, compared with a "
-            f"past-season median of {usual:,.0f}."
+        dek = (
+            f"{current_value:,.0f} in {week_label(current_day)} vs. a typical "
+            f"{usual:,.0f} that week in past seasons (gray)."
         )
-        key_phrase = f"{ratio:.1f} times its usual level"
+    elif past_values:
+        # Ratios of tiny counts (13 vs. 3 = "4.3×") overstate things; say the counts.
+        headline = f"{total}, vs. a typical {usual:,.0f}."
+        dek = "Typical = the same week in past seasons (gray)."
     else:
-        headline = f"{state} has {current_value:,.0f} admissions this week."
-        takeaway = f"Past seasons had a median of zero admissions at this point; {state} is at {current_value:,.0f}."
-        key_phrase = f"{current_value:,.0f} admissions"
-    dek = f"Current-season admissions through week {current_week}, compared with the same week in prior seasons."
-    return headline, dek, takeaway, key_phrase
+        headline = f"{total}."
+        dek = "Gray lines are past seasons, labeled by year."
+    return headline, dek
 
 
 def seasonal_figure(rows, latest, state, compare_states):
     current_year = season_start_year(latest)
     latest_week = week_of_season(latest, current_year)
     fig = go.Figure()
-    past_end_values = []
     all_values = []
 
-    for start_year in PAST_SEASONS:
-        if start_year >= current_year:
-            continue
+    past_years = [year for year in PAST_SEASONS if year < current_year]
+    past_grays = ["#CFCAC2", "#B9B3AA", "#A29C93", "#8A847C"][-len(past_years):] if past_years else []
+    label_values = []
+    for start_year, gray in zip(past_years, past_grays):
         series = [
             (week, value)
             for week, value in state_season_series(rows, state, start_year)
@@ -1560,14 +1608,14 @@ def seasonal_figure(rows, latest, state, compare_states):
             continue
         weeks, values = zip(*series)
         all_values.extend(values)
-        past_end_values.append(values[-1])
+        label_values.append((season_label(start_year), values[-1], THEME["muted"]))
         fig.add_trace(
             go.Scatter(
                 x=weeks,
                 y=values,
                 mode="lines",
                 name=season_label(start_year),
-                line={"color": THEME["past_seasons"], "width": 1.5},
+                line={"color": gray, "width": 1.5},
                 showlegend=False,
                 hovertemplate=(
                     f"{escape(season_label(start_year))}<br>"
@@ -1582,7 +1630,6 @@ def seasonal_figure(rows, latest, state, compare_states):
     )
     selected_states = selected_states[:3]
     line_colors = [THEME["accent"], THEME["compare_2"], THEME["compare_3"]]
-    label_values = []
     for selected_state, color in zip(selected_states, line_colors):
         series = [
             (week, value)
@@ -1593,7 +1640,7 @@ def seasonal_figure(rows, latest, state, compare_states):
             continue
         weeks, values = zip(*series)
         all_values.extend(values)
-        label_values.append((selected_state, values[-1], color))
+        label_values.append((f"{selected_state} ({season_label(current_year)})", values[-1], color))
         fig.add_trace(
             go.Scatter(
                 x=weeks,
@@ -1609,13 +1656,9 @@ def seasonal_figure(rows, latest, state, compare_states):
             )
         )
 
-    if past_end_values:
-        past_label_y = statistics.median(past_end_values)
-        label_values.append(("Past seasons", past_label_y, THEME["muted"]))
-
     label_values.sort(key=lambda item: item[1])
     max_data = max(all_values, default=1) or 1
-    label_gap = max(max_data * 0.045, 1)
+    label_gap = max(max_data * 0.075, 1)
     previous_label_y = None
     max_label_y = max_data
     for label, value, color in label_values:
@@ -1629,9 +1672,9 @@ def seasonal_figure(rows, latest, state, compare_states):
                 x=[latest_week + 0.5],
                 y=[label_y],
                 mode="text",
-                text=[f"{label} {format_count(value)}" if label != "Past seasons" else label],
+                text=[label],
                 textposition="middle right",
-                textfont={"family": PLOTLY_FONT, "size": 11, "color": color},
+                textfont={"family": PLOTLY_FONT, "size": 13, "color": color},
                 showlegend=False,
                 hoverinfo="skip",
                 cliponaxis=False,
@@ -1639,9 +1682,9 @@ def seasonal_figure(rows, latest, state, compare_states):
         )
 
     tick_weeks = list(range(1, latest_week + 1, 4))
-    reference_start = date(2025, 10, 1)
+    reference_start = date(current_year, 10, 1)
     fig.update_xaxes(
-        range=[1, latest_week + 5],
+        range=[1, latest_week + 7],
         tickmode="array",
         tickvals=tick_weeks,
         ticktext=[
@@ -1656,33 +1699,25 @@ def seasonal_figure(rows, latest, state, compare_states):
 
 def render_change_story(admissions, latest, state):
     current_year = season_start_year(latest) if latest else date.today().year
-    headline, dek, takeaway, key_phrase = seasonal_headline(
+    headline, dek = seasonal_headline(
         admissions, state, current_year
     )
     with st.container(key="story-section-03"):
         render_story_header(3, "Is this season unusual?", headline, dek)
-        left, right = st.columns([1.75, 1], gap="large")
-        with left:
-            with st.container(key="chart-card-03"):
-                st.markdown('<div class="chart-card-title">Current season and past seasons</div>', unsafe_allow_html=True)
-                if latest is None:
-                    st.info("Run `python get_flu_data.py` to prepare weekly admissions.")
-                else:
-                    with st.container(key="season-controls"):
-                        compare_states = st.multiselect(
-                            "Compare with up to 2 other states",
-                            options=STATE_OPTIONS,
-                            max_selections=2,
-                            key="compare_states",
-                        )
-                    fig = seasonal_figure(admissions, latest, state, compare_states)
-                    st.plotly_chart(fig, config={"displayModeBar": False, "responsive": True})
-        with right:
-            render_side_panel(
-                "Thin gray lines show past seasons. The crimson line is your state; up to two others appear in blue and amber.",
-                takeaway,
-                key_phrase,
-            )
+        with st.container(key="chart-card-03"):
+            st.markdown('<div class="chart-card-title">This season vs. past seasons</div>', unsafe_allow_html=True)
+            if latest is None:
+                st.info("No weekly data yet. Run `python get_flu_data.py`.")
+            else:
+                with st.container(key="season-controls"):
+                    compare_states = st.multiselect(
+                        "Compare up to 2 states",
+                        options=STATE_OPTIONS,
+                        max_selections=2,
+                        key="compare_states",
+                    )
+                fig = seasonal_figure(admissions, latest, state, compare_states)
+                st.plotly_chart(fig, config={"displayModeBar": False, "responsive": True})
 
 
 def make_forecast_figure(history, forecasts):
@@ -1711,7 +1746,7 @@ def make_forecast_figure(history, forecasts):
                 mode="lines+markers+text",
                 text=observed_text,
                 textposition="top left",
-                textfont={"family": PLOTLY_FONT, "size": 11, "color": THEME["ink"]},
+                textfont={"family": PLOTLY_FONT, "size": 13, "color": THEME["ink"]},
                 name="Observed admissions",
                 showlegend=False,
                 line={"color": THEME["ink"], "width": 2.5},
@@ -1782,7 +1817,7 @@ def make_forecast_figure(history, forecasts):
                 mode="lines+markers+text",
                 text=forecast_text,
                 textposition="middle right",
-                textfont={"family": PLOTLY_FONT, "size": 11, "color": THEME["accent"]},
+                textfont={"family": PLOTLY_FONT, "size": 13, "color": THEME["accent"]},
                 name="Forecast",
                 showlegend=False,
                 line={"color": THEME["accent"], "width": 2.5, "dash": "dash"},
@@ -1806,7 +1841,7 @@ def make_forecast_figure(history, forecasts):
                     textposition="middle right",
                     textfont={
                         "family": PLOTLY_FONT,
-                        "size": 11,
+                        "size": 13,
                         "color": THEME["muted"],
                     },
                     showlegend=False,
@@ -1830,7 +1865,7 @@ def make_forecast_figure(history, forecasts):
                 text="Forecast",
                 showarrow=False,
                 yshift=-8,
-                font={"family": PLOTLY_FONT, "size": 11, "color": THEME["muted"]},
+                font={"family": PLOTLY_FONT, "size": 13, "color": THEME["muted"]},
             )
     fig.update_layout(hovermode="x unified", showlegend=False)
     if observed and forecast_dates:
@@ -1838,13 +1873,10 @@ def make_forecast_figure(history, forecasts):
     return style_fig(fig)
 
 
-def render_forecast(admissions, state, model, forecasts, forecast_error):
-    if forecast_error:
-        headline = f"The forecast is not available for {state} right now."
-        forecast_rows = []
-    elif not forecasts:
-        headline = f"No forecast is available for {state}."
-        forecast_rows = []
+def render_forecast(admissions, state, model, forecasts, forecast_error, note=None):
+    forecast_rows = []
+    if forecast_error or not forecasts:
+        headline = f"No forecast for {state} right now."
     else:
         forecast_rows = sorted(
             (
@@ -1854,47 +1886,56 @@ def render_forecast(admissions, state, model, forecasts, forecast_error):
             ),
             key=lambda row: int(row["horizon_week"]),
         )[:4]
-        headline = "A forecast is not available for this state."
+        headline = f"No forecast for {state} right now."
     history = state_rows(admissions, state)
+    range_note = ""
     if forecast_rows:
         first_forecast = forecast_rows[0]
         first_value = value_or_none(first_forecast, "forecast_value")
         lower = value_or_none(first_forecast, "lower_95")
         upper = value_or_none(first_forecast, "upper_95")
         if first_value is not None and lower is not None and upper is not None:
+            forecast_day = parse_date(first_forecast["forecast_date"])
+            observed = [
+                (parse_date(row["date"]), value_or_none(row, "value"))
+                for row in history
+            ]
+            observed = [(day, value) for day, value in observed if value is not None]
+            comparison = ""
+            if observed:
+                last_day, last_value = observed[-1]
+                if round(first_value) == round(last_value):
+                    comparison = ", the same as this week"
+                else:
+                    word = "up" if first_value > last_value else "down"
+                    comparison = f", {word} from {last_value:,.0f} this week"
             headline = (
-                f"Expect around {first_value:,.0f} admissions next week, "
-                f"possibly {lower:,.0f} to {upper:,.0f}."
+                f"Next week (ending {forecast_day:%b} {forecast_day.day}): about "
+                f"{first_value:,.0f} flu admissions{comparison}."
             )
-            takeaway = (
-                f"The next-week forecast is {first_value:,.0f}, with a 95% range "
-                f"from {lower:,.0f} to {upper:,.0f}."
+            range_note = (
+                f"Total for that week, not added on top of this week. Likely range: {lower:,.0f}–{upper:,.0f}. "
             )
-            key_phrase = f"{first_value:,.0f} admissions"
-        else:
-            takeaway = f"The next-week forecast or its range is not reported for {state}."
-            key_phrase = state
-    else:
-        takeaway = headline
-        key_phrase = state
-    dek = (
-        f"{model.title()} model; observed admissions and forecast uncertainty through "
-        f"{parse_date(forecast_rows[-1]['forecast_date']):%b %-d}."
-        if forecast_rows
-        else "Available observed admissions and forecast files are shown when present."
-    )
+            if comparison == ", the same as this week":
+                range_note = (
+                    "A weekly total, not added on top. The model's best guess is no change; "
+                    f"it could land anywhere from {lower:,.0f} to {upper:,.0f}."
+                )
+    dek = range_note.strip() or "The dashed line is the forecast."
 
     def draw_forecast():
         if forecast_error:
             show_data_error(forecast_error)
             return
         if not forecast_rows:
-            st.info(f"No forecast rows are available for {state}.")
+            st.info(f"No forecast for {state}.")
             return
         fig = make_forecast_figure(history, forecast_rows)
         st.plotly_chart(fig, config={"displayModeBar": False, "responsive": True})
 
     def download_forecast():
+        if note:
+            st.caption(note)
         if not forecast_rows:
             return
         download_rows = [
@@ -1950,9 +1991,6 @@ def render_forecast(admissions, state, model, forecasts, forecast_error):
         headline,
         dek,
         "Forecast and uncertainty",
-        "The solid ink line shows observed admissions. Crimson dashed shows the forecast; tinted bands mark the 50% and 95% ranges.",
-        takeaway,
-        key_phrase,
         draw_forecast,
         after_chart=download_forecast,
     )
@@ -2054,25 +2092,20 @@ def trust_figure(backtest_rows, log_scale=False):
             line={"width": 0},
             fill="tonexty",
             fillcolor=THEME["range_95"],
-            name="95% range",
-            showlegend=False,
+            name="Forecast 95% range",
+            showlegend=True,
             hoverinfo="skip",
         )
     )
-    actual_text = [None] * len(actuals)
-    actual_text[-1] = "Actual admissions"
     fig.add_trace(
         go.Scatter(
             x=dates,
             y=actuals,
-            mode="lines+markers+text",
-            text=actual_text,
-            textposition="top left",
-            textfont={"family": PLOTLY_FONT, "size": 11, "color": THEME["ink"]},
+            mode="lines+markers",
             name="Actual admissions",
             line={"color": THEME["ink"], "width": 2.5},
             customdata=customdata,
-            showlegend=False,
+            showlegend=True,
             hovertemplate=(
                 "%{x|%b %-d}<br>Actual: %{customdata[0]} admissions"
                 "<br>Forecast 95% range: %{customdata[1]} to %{customdata[2]} admissions"
@@ -2087,13 +2120,13 @@ def trust_figure(backtest_rows, log_scale=False):
                 y=outside_values,
                 mode="markers",
                 name="Outside the range",
+                showlegend=True,
                 marker={
                     "color": THEME["accent"],
                     "size": 8,
                     "line": {"color": THEME["card"], "width": 1},
                 },
                 customdata=outside_customdata,
-                showlegend=False,
                 hovertemplate=(
                     "%{x|%b %-d}<br>Actual: %{customdata[0]} admissions"
                     "<br>Forecast 95% range: %{customdata[1]} to %{customdata[2]} admissions"
@@ -2101,26 +2134,7 @@ def trust_figure(backtest_rows, log_scale=False):
                 ),
             )
         )
-    range_label_index = len(dates) - 1
-    range_label_y = upper[range_label_index]
-    if log_scale:
-        range_label_y = max(range_label_y * 1.5, 1)
-    else:
-        range_label_y += max(max(upper, default=0) * 0.08, 1)
-    fig.add_trace(
-        go.Scatter(
-            x=[dates[range_label_index]],
-            y=[range_label_y],
-            mode="text",
-            text=["95% range"],
-            textposition="middle left",
-            textfont={"family": PLOTLY_FONT, "size": 11, "color": THEME["muted"]},
-            showlegend=False,
-            hoverinfo="skip",
-            cliponaxis=False,
-        )
-    )
-    fig.update_layout(hovermode="x unified", showlegend=False)
+    fig.update_layout(hovermode="x unified")
     if log_scale:
         positive_values = [
             value
@@ -2158,15 +2172,23 @@ def trust_figure(backtest_rows, log_scale=False):
         ) or 1
         fig.update_yaxes(type="linear", range=[0, y_max * 1.2])
     fig.update_xaxes(range=[dates[0], dates[-1] + timedelta(days=10)])
-    return style_fig(fig)
-
-
-def render_trust(model, reason, score_rows, score_error, state):
-    definition = (
-        "WIS (weighted interval score) measures how far off a forecast was, "
-        "counting both its best guess and its ranges. Ranges that miss the real "
-        "number, or are wider than needed, add to the score. Lower is better."
+    style_fig(fig, height=310)
+    fig.update_layout(
+        showlegend=True,
+        legend={
+            "orientation": "h",
+            "x": 0,
+            "y": 1.02,
+            "yanchor": "bottom",
+            "font": {"family": PLOTLY_FONT, "size": 13, "color": THEME["body"]},
+            "bgcolor": "rgba(0,0,0,0)",
+        },
+        margin={"l": 48, "r": 16, "t": 40, "b": 40},
     )
+    return fig
+
+
+def render_trust(model, score_rows, score_error, state):
     model_metrics = matched_model_metrics(score_rows) if not score_error else {}
     backtest_rows = trust_season_rows(score_rows, model, state) if model_metrics else []
     covered = sum(
@@ -2175,39 +2197,23 @@ def render_trust(model, reason, score_rows, score_error, state):
         <= value_or_none(row, "upper_95")
         for row in backtest_rows
     )
-    if score_error:
-        headline = "Forecast performance data is not available."
-        dek = "Matched historical forecasts and observed admissions."
-        takeaway = "Forecast scores are not available."
-        key_phrase = "not available"
-    elif not model_metrics:
-        headline = "Matched forecast results are not available."
-        dek = "Backtest forecasts are compared against observed admissions."
-        takeaway = "There are no matched backtest results to compare."
-        key_phrase = "no matched backtest results"
+    if score_error or not model_metrics:
+        headline = "Forecast accuracy data is not available."
     elif backtest_rows:
         headline = (
             f"Last season, {covered} of {len(backtest_rows)} weeks landed "
             "inside the forecast range."
         )
-        dek = f"One-week-ahead forecasts from the {model.title()} model, compared with actual admissions."
-        takeaway = (
-            f"Actual admissions fell within the 95% range in "
-            f"{covered} of {len(backtest_rows)} weeks."
-        )
-        key_phrase = f"{covered} of {len(backtest_rows)} weeks"
     else:
-        headline = "Forecast accuracy varies from week to week."
-        dek = f"One-week-ahead forecasts from the {model.title()} model, compared with actual admissions."
-        takeaway = "No last-season one-week-ahead backtest is available for this state."
-        key_phrase = "No last-season backtest"
+        headline = "Forecast accuracy varies week to week."
+    dek = "Shading is what we predicted a week ahead; the line is what happened."
 
     def draw_trust():
         if score_error:
             show_data_error(score_error)
             return
         if not model_metrics:
-            st.info("No matched backtest coverage results are available.")
+            st.info("No past forecasts to compare.")
             return
         with st.container(key="trust-controls"):
             log_scale = st.checkbox("Log scale", key="trust_log_scale")
@@ -2215,7 +2221,26 @@ def render_trust(model, reason, score_rows, score_error, state):
             fig = trust_figure(backtest_rows, log_scale=log_scale)
             st.plotly_chart(fig, config={"displayModeBar": False, "responsive": True})
         else:
-            st.info(f"No last-season one-week-ahead backtest is available for {state}.")
+            st.info(f"No past forecasts for {state}.")
+
+    def compare_models():
+        if not model_metrics:
+            return
+        with st.container(key="compare-toggle"):
+            with st.expander("Compare models", expanded=False):
+                st.caption(
+                    "WIS (weighted interval score) measures forecast error. Lower is better."
+                )
+                st.table(
+                    [
+                        {
+                            "Model": name.title(),
+                            "Average WIS": f"{metrics['wis']:.2f}",
+                            "95% coverage": f"{metrics['coverage_95']:.1f}%",
+                        }
+                        for name, metrics in model_metrics.items()
+                    ]
+                )
 
     render_story_section(
         5,
@@ -2223,28 +2248,14 @@ def render_trust(model, reason, score_rows, score_error, state):
         headline,
         dek,
         "Forecasts against actual admissions",
-        definition,
-        takeaway,
-        key_phrase,
         draw_trust,
+        after_chart=compare_models,
     )
-
-    if model_metrics:
-        with st.container(key="compare-toggle"):
-            with st.expander("Compare models", expanded=False):
-                st.caption(reason)
-                table_rows = [
-                    {
-                        "Model": name.title(),
-                        "Average WIS": f"{metrics['wis']:.2f}",
-                        "95% coverage": f"{metrics['coverage_95']:.1f}%",
-                    }
-                    for name, metrics in model_metrics.items()
-                ]
-                st.table(table_rows)
 
 
 def hospital_trend_sentence(state, rows):
+    """Describe the weekly totals, never an amount added on top."""
+    place = place_name(state)
     points = [
         (parse_date(row["date"]), value_or_none(row, "value"))
         for row in rows
@@ -2253,10 +2264,11 @@ def hospital_trend_sentence(state, rows):
         index for index, (_, value) in enumerate(points) if value is not None
     ]
     if not valid_indices:
-        return f"No hospital admission values are reported for {state}."
+        return f"No hospital data for {place}."
 
     latest_index = valid_indices[-1]
-    latest_value = points[latest_index][1]
+    latest_day, latest_value = points[latest_index]
+    when = week_label(latest_day)
     direction = None
     streak = 0
     start_value = latest_value
@@ -2277,51 +2289,37 @@ def hospital_trend_sentence(state, rows):
         streak += 1
         start_value = earlier_value
 
-    if streak:
-        trend_word = {1: "risen", 0: "stayed level", -1: "fallen"}[direction]
-        span = "week" if streak == 1 else "weeks"
-        if direction == 0:
-            return (
-                f"{state} admissions have stayed level for {streak} straight "
-                f"{span}, at {latest_value:,.0f}."
-            )
+    if streak and direction == 0:
+        return f"{place} had {latest_value:,.0f} flu admissions in {when}, the same as the week before."
+    if streak == 1:
+        verb = "rose" if direction > 0 else "fell"
         return (
-            f"{state} admissions have {trend_word} for {streak} straight "
-            f"{span}, from {start_value:,.0f} to {latest_value:,.0f}."
+            f"In {place}, weekly flu admissions {verb} from {start_value:,.0f} "
+            f"to {latest_value:,.0f} in {when}."
         )
-
+    if streak:
+        verb = "risen" if direction > 0 else "fallen"
+        return (
+            f"In {place}, weekly flu admissions have {verb} {streak} weeks in a row, "
+            f"from {start_value:,.0f} to {latest_value:,.0f} in {when}."
+        )
     if len(valid_indices) > 1:
         previous_value = points[valid_indices[-2]][1]
         return (
-            f"{state} admissions have no consecutive weekly trend; the latest "
-            f"reported values are {previous_value:,.0f} and {latest_value:,.0f}."
+            f"In {place}, weekly flu admissions went from {previous_value:,.0f} "
+            f"to {latest_value:,.0f} in {when}."
         )
-    return (
-        f"{state} has {latest_value:,.0f} admissions in the latest reported "
-        "week; there is not enough consecutive data to describe a trend."
-    )
+    return f"{place} had {latest_value:,.0f} flu admissions in {when}."
 
 
 def render_hospital(admissions, state):
     state_admissions = state_rows(admissions, state)[-12:]
-    trend_sentence = hospital_trend_sentence(state, state_admissions)
-    latest_value = (
-        value_or_none(state_admissions[-1], "value") if state_admissions else None
-    )
-    if latest_value is None:
-        headline = f"Hospital admission data is not available for {state}."
-        dek = "Weekly new hospital admissions over the most recent 12 weeks."
-        takeaway = f"No latest admission count is reported for {state}."
-        key_phrase = "not reported"
-    else:
-        headline = trend_sentence
-        dek = "New flu hospital admissions in the most recent 12 reported weeks."
-        takeaway = f"The latest reported week had {latest_value:,.0f} admissions."
-        key_phrase = f"{latest_value:,.0f} admissions"
+    headline = hospital_trend_sentence(state, state_admissions)
+    dek = "Each point is the total number of people admitted with flu that week; last 12 weeks."
 
     def draw_hospital():
         if not state_admissions:
-            st.info(f"No admissions observations are available for {state}.")
+            st.info(f"No admissions data for {state}.")
             return
         dates = [parse_date(row["date"]) for row in state_admissions]
         values = [value_or_none(row, "value") for row in state_admissions]
@@ -2334,7 +2332,7 @@ def render_hospital(admissions, state):
             None,
         )
         if latest_index is None:
-            st.info(f"No reported admissions values are available for {state}.")
+            st.info(f"No admissions data for {state}.")
             return
         labels = [None] * len(values)
         labels[latest_index] = f"{state} {format_count(values[latest_index])}"
@@ -2345,7 +2343,7 @@ def render_hospital(admissions, state):
                 mode="lines+markers+text",
                 text=labels,
                 textposition="top left",
-                textfont={"family": PLOTLY_FONT, "color": THEME["ink"], "size": 11},
+                textfont={"family": PLOTLY_FONT, "color": THEME["ink"], "size": 13},
                 name=f"{state} admissions",
                 showlegend=False,
                 line={"color": THEME["ink"], "width": 2.5},
@@ -2373,24 +2371,36 @@ def render_hospital(admissions, state):
         "What is happening in hospitals?",
         headline,
         dek,
-        "New flu hospital admissions",
-        "The line tracks weekly admissions. A rising run means more people were admitted in each successive week.",
-        takeaway,
-        key_phrase,
+        "Flu hospital admissions per week",
         draw_hospital,
     )
 
 
 def render_topbar(state, weekly, latest, previous):
-    change = changes_between_weeks(weekly, latest, previous).get(state)
-    if change is None:
+    if state is None:
+        st.markdown(
+            '<div class="topbar-inner">'
+            '<div class="topbar-brand">Flu, week by week</div>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        return
+    def week_value(day):
+        row = weekly.get(day, {}).get(state) if day else None
+        return value_or_none(row, "value") if row else None
+
+    earlier, current = week_value(previous), week_value(latest)
+    if earlier is None or current is None:
         status = "Flu trend is not available"
         change_html = ""
     else:
-        direction = "rising" if change > 0 else "falling" if change < 0 else "steady"
-        arrow = "▲" if change > 0 else "▼" if change < 0 else "→"
+        direction = "rising" if current > earlier else "falling" if current < earlier else "steady"
+        arrow, change = describe_change(earlier, current)
         status = f"Flu is {direction}"
-        change_html = f' <span class="topbar-change">{arrow}{abs(change):.0f}%</span>'
+        change_html = (
+            "" if change == "No change"
+            else f' <span class="topbar-change">{arrow} {escape(change)}</span>'
+        )
     st.markdown(
         f'<div class="topbar-inner">'
         f'<div class="topbar-state"><strong>{escape(state)}</strong> · '
@@ -2401,59 +2411,36 @@ def render_topbar(state, weekly, latest, previous):
     )
 
 
-@st.dialog("Flu protection for your community", width="large")
-def render_call_to_action_dialog(state, trend, trend_sentence):
-    try:
-        message = call_to_action(state, trend)
-        health_link = load_state_links()[state]
-    except (OSError, ValueError, KeyError) as error:
-        show_data_error(error)
-        message = f"Flu-shot information for {state} is not available right now."
-        health_link = None
-    st.markdown(f'<p class="dialog-trend">{escape(trend_sentence)}</p>', unsafe_allow_html=True)
-    st.markdown(f'<p class="dialog-message">{escape(message.splitlines()[0])}</p>', unsafe_allow_html=True)
-    link_columns = st.columns(3)
-    if health_link:
-        link_columns[0].link_button(
-            "State health department", health_link, width="stretch"
-        )
-    else:
-        link_columns[0].button(
-            "State health department", disabled=True, width="stretch"
-        )
-    link_columns[1].link_button(
-        "VaccineFinder.org", VACCINE_FINDER_URL, width="stretch"
-    )
-    link_columns[2].link_button(HELP_211_LABEL, HELP_211_URL, width="stretch")
-    st.caption("This site does not book appointments.")
-    if st.button("Continue to the forecast", type="primary", width="stretch"):
-        st.session_state["cta_dialog_seen"] = True
-        st.rerun()
+TREND_LINES = {
+    "rising": "Flu is rising in {state} — a flu shot protects you and those around you.",
+    "steady": "Flu is holding steady in {state} — a flu shot protects you and those around you.",
+    "falling": "Flu is easing in {state}, but a flu shot still protects you and those around you.",
+}
 
 
-def render_community(state, trend, trend_sentence):
+def trend_line(state, trend):
+    place = "Washington, D.C." if state == "District of Columbia" else state
+    return TREND_LINES.get(trend, TREND_LINES["steady"]).format(state=place)
+
+
+def render_community(state, trend, footer):
     with st.container(key="story-section-07"):
         st.markdown(
             '<div class="closing-block" id="section-07">'
             '<p class="closing-eyebrow">07 · WHAT CAN I DO?</p>'
-            f'<h2 class="closing-headline">{escape(trend_sentence)}</h2>'
-            '<p class="closing-promise">The simplest way to protect your community is a flu shot.</p>'
+            '<h2 class="closing-headline">Protect your community with a flu shot.</h2>'
+            f'<p class="closing-message">{escape(trend_line(state, trend))}</p>'
             "</div>",
             unsafe_allow_html=True,
         )
         try:
-            message = call_to_action(state, trend)
-            st.markdown(
-                f'<p class="closing-message">{escape(message.splitlines()[0])}</p>',
-                unsafe_allow_html=True,
-            )
             links = load_state_links()
             with st.container(key="closing-actions"):
                 link_columns = st.columns(3, gap="small")
                 link_columns[0].link_button(
                     "State health department",
                     links[state],
-                    type="primary",
+                    type="secondary",
                     width="stretch",
                 )
                 link_columns[1].link_button(
@@ -2474,6 +2461,7 @@ def render_community(state, trend, trend_sentence):
             )
         except (OSError, ValueError, KeyError) as error:
             show_data_error(error)
+        footer()
 
 
 def last_updated(path):
@@ -2488,9 +2476,8 @@ def last_updated(path):
 def render_data_footer(admissions_path, breakdown_path, forecast_path):
     with st.container(key="data-footer"):
         st.markdown(
-            '<p class="data-sources">Sources: CDC FluSight weekly hospital admissions; '
-            'CDC NHSN hospital data; project forecasts and model backtests; '
-            'state health department links; VaccineFinder.org.</p>',
+            '<p class="data-sources">Sources: CDC FluSight, CDC NHSN, project forecasts, '
+            'state health departments, VaccineFinder.org.</p>',
             unsafe_allow_html=True,
         )
         with st.expander("Data notes and limitations", expanded=False):
@@ -2546,15 +2533,22 @@ def render_data_footer(admissions_path, breakdown_path, forecast_path):
                         updated = script
                 st.write(f"- {label}: {updated}")
             st.info(
-                "Massachusetts, Minnesota, and West Virginia are missing data from May to October 2024 because hospital reporting was not required."
+                "Massachusetts, Minnesota, and West Virginia have no data for May–October 2024 (reporting was optional)."
             )
-            st.caption(
-                "Snapshot dates are the local file dates; score and reference dates are local file modification dates where available."
-            )
+
+
+AMBIENT = (
+    '<div class="ambient" aria-hidden="true">'
+    '<span class="a1"></span><span class="a2"></span><span class="a3"></span>'
+    "<i></i><i></i><i></i><i></i><i></i>"
+    "</div>"
+)
 
 
 def main():
     inject_css()
+    st.markdown(AMBIENT, unsafe_allow_html=True)
+    topbar = st.container(key="topbar")
     try:
         admissions_path, admissions = cached_admissions()
         admissions_error = None
@@ -2577,7 +2571,7 @@ def main():
             '<div class="hero-heading">'
             f'<p class="hero-eyebrow">CS 1066 · CDC FLU HOSPITAL ADMISSIONS, {escape(season)} SEASON</p>'
             f'<h1>{escape(headline)}</h1>'
-            '<p class="hero-dek">Pick your state to see where flu is heading, how this season compares, and how much to trust the forecast.</p>'
+            '<p class="hero-dek">Enter your state or ZIP code to see where flu is heading.</p>'
             "</div>",
             unsafe_allow_html=True,
         )
@@ -2588,16 +2582,28 @@ def main():
             key="state_entry",
             label_visibility="collapsed",
         )
-        if not entry.strip():
-            return
-        try:
-            state = resolve_state(entry)
-        except (TypeError, ValueError) as error:
-            st.error(str(error))
-            return
-        render_hero(admissions, weekly, latest, previous, state)
-        if admissions_error:
-            show_data_error(admissions_error)
+        state = None
+        if entry.strip():
+            try:
+                state = resolve_state(entry)
+            except (TypeError, ValueError) as error:
+                st.error(str(error))
+        if state is not None:
+            render_hero(admissions, weekly, latest, previous, state)
+            if latest is None:
+                show_data_error(
+                    admissions_error
+                    or FileNotFoundError("No state admission dates are available. Run `python get_flu_data.py`.")
+                )
+            elif admissions_error is None:
+                render_changed_box(state, admissions, weekly, latest, previous)
+            if admissions_error:
+                show_data_error(admissions_error)
+
+    with topbar:
+        render_topbar(state, weekly, latest, previous)
+    if state is None:
+        return
 
     try:
         breakdown_path, _ = cached_breakdown()
@@ -2607,10 +2613,10 @@ def main():
         breakdown_error = error
 
     try:
-        model, reason, score_rows = cached_model_choice()
+        model, _, score_rows = cached_model_choice()
         score_error = None
     except (OSError, ValueError, KeyError) as error:
-        model, reason, score_rows = "", "", {}
+        model, score_rows = "", {}
         score_error = error
 
     forecast_path = None
@@ -2622,27 +2628,8 @@ def main():
         except (OSError, ValueError, KeyError) as error:
             forecast_error = error
 
-    state_history = state_rows(admissions, state)
-    trend, trend_sentence = get_trend(state, state_history)
-    with st.container(key="topbar"):
-        render_topbar(state, weekly, latest, previous)
-    if not st.session_state.get("cta_dialog_seen", False):
-        st.session_state["cta_dialog_seen"] = True
-        render_call_to_action_dialog(state, trend, trend_sentence)
-
-    if latest is None:
-        show_data_error(
-            admissions_error
-            or FileNotFoundError("No state admission dates are available. Run `python get_flu_data.py`.")
-        )
-    elif admissions_error is None:
-        render_changed_box(state, admissions, weekly, latest, previous)
-    if breakdown_error:
-        show_data_error(breakdown_error)
-
-    if forecast_error:
-        st.warning(str(forecast_error))
-    elif forecasts:
+    forecast_note = None
+    if forecasts and not forecast_error:
         origins = [
             parse_date(row["forecast_origin"])
             for row in forecasts
@@ -2650,14 +2637,16 @@ def main():
         ]
         newest_origin = max(origins) if origins else None
         if newest_origin is not None and date.today() - newest_origin > timedelta(weeks=3):
-            st.warning(
-                "Forecasts pause outside flu season and resume in the fall. "
-                f"The newest saved forecast is from {newest_origin}."
+            forecast_note = (
+                f"Latest forecast: {newest_origin}. Forecasts pause outside flu season."
             )
 
+    state_history = state_rows(admissions, state)
+    trend, _ = get_trend(state, state_history)
+    if breakdown_error:
+        show_data_error(breakdown_error)
+
     render_where_flu(weekly, latest, state)
-    if admissions_error:
-        st.warning(str(admissions_error))
     render_compare(admissions, weekly, latest, state)
     render_change_story(admissions, latest, state)
     render_forecast(
@@ -2666,11 +2655,15 @@ def main():
         model,
         forecasts,
         forecast_error or score_error,
+        note=forecast_note,
     )
-    render_trust(model, reason, score_rows, score_error, state)
+    render_trust(model, score_rows, score_error, state)
     render_hospital(admissions, state)
-    render_community(state, trend, trend_sentence)
-    render_data_footer(admissions_path, breakdown_path, forecast_path)
+    render_community(
+        state,
+        trend,
+        lambda: render_data_footer(admissions_path, breakdown_path, forecast_path),
+    )
 
 
 if __name__ == "__main__":
